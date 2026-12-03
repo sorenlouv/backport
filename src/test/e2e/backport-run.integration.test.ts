@@ -87,9 +87,10 @@ describe('backportRun with real git', () => {
   function runBackport(
     commit: SourceCommit,
     options: Parameters<typeof backportRun>[0]['options'] = {},
+    { exitCodeOnFailure = false }: { exitCodeOnFailure?: boolean } = {},
   ) {
     return backportRun({
-      exitCodeOnFailure: false,
+      exitCodeOnFailure,
       options: {
         repoOwner: 'my-org',
         repoName: 'my-repo',
@@ -357,6 +358,84 @@ describe('backportRun with real git', () => {
           ],
         },
       ]);
+    });
+  });
+
+  // The CLI exits with `process.exitCode`
+  describe('exit code', () => {
+    beforeEach(async () => {
+      process.exitCode = undefined;
+      await setup();
+    });
+    afterEach(() => {
+      teardown();
+      process.exitCode = undefined;
+    });
+
+    it('is 1 when the backport to the target branch fails', async () => {
+      mockGithubApi(conflictingCommit);
+      const response = await runBackport(
+        conflictingCommit,
+        {},
+        { exitCodeOnFailure: true },
+      );
+
+      expect(response.results).toEqual([
+        expect.objectContaining({
+          status: 'error',
+          errorCode: 'merge-conflict-exception',
+        }),
+      ]);
+      expect(process.exitCode).toBe(1);
+    });
+
+    it('is 1 when the backport to one of the target branches fails', async () => {
+      mockGithubApi(cleanCommit);
+      // the second target branch does not exist
+      mockGraphqlRequest({
+        apiBaseUrl: GRAPHQL_URL,
+        operationName: 'GetBranchId',
+        body: { data: { repository: { ref: null } } },
+      });
+      const response = await runBackport(
+        cleanCommit,
+        { targetBranches: ['7.x', 'missing-branch'] },
+        { exitCodeOnFailure: true },
+      );
+
+      expect(response.results).toEqual([
+        expect.objectContaining({ status: 'success', targetBranch: '7.x' }),
+        expect.objectContaining({
+          status: 'error',
+          targetBranch: 'missing-branch',
+        }),
+      ]);
+      expect(process.exitCode).toBe(1);
+    });
+
+    it('is not set when the backports to all target branches succeed', async () => {
+      mockGithubApi(cleanCommit);
+      const response = await runBackport(
+        cleanCommit,
+        {},
+        { exitCodeOnFailure: true },
+      );
+
+      expect(response.results).toEqual([
+        expect.objectContaining({ status: 'success', targetBranch: '7.x' }),
+      ]);
+      expect(process.exitCode).toBeUndefined();
+    });
+
+    // e.g. backport-github-action and kibana-github-actions, which read the results instead
+    it('is not set when `exitCodeOnFailure` is false', async () => {
+      mockGithubApi(conflictingCommit);
+      const response = await runBackport(conflictingCommit);
+
+      expect(response.results).toEqual([
+        expect.objectContaining({ status: 'error' }),
+      ]);
+      expect(process.exitCode).toBeUndefined();
     });
   });
 

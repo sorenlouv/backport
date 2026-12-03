@@ -10,7 +10,7 @@ Backport one or more commits programmatically. Commits can be selected via `pull
 
 - `options` _object_ — accepts all [configuration options](configuration.md#options-reference)
 - `processArgs` _string[]_ — forward CLI arguments from the calling process (e.g. `process.argv.slice(2)`)
-- `exitCodeOnFailure` _boolean_ — if `true`, sets a non-zero exit code on failure. Default: `true`
+- `exitCodeOnFailure` _boolean_ — if `true`, sets `process.exitCode` to `1` when the run fails, or when the backport to any of the target branches fails (the results then contain an error). Not when there are no target branches (`no-branches-exception`). Default: `true`
 
 **Example:**
 

@@ -85,6 +85,8 @@ npx backport
 
 _This will start an interactive prompt. You can use your keyboards arrow keys to choose options, `<space>` to select checkboxes and `<enter>` to proceed._
 
+In scripts and CI, add `--non-interactive`: the results are printed as JSON, and backport exits with code 1 if the backport to any of the target branches fails, e.g. because of a conflict. When there is nothing to backport to (no target branches), it exits with code 0.
+
 ## Documentation
 
 - [Configuration Options](/docs/configuration.md)

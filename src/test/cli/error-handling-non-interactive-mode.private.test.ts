@@ -113,7 +113,7 @@ describe('non interactive (json) error handling', () => {
   });
 
   it('when `--branch` is invalid', async () => {
-    const { output } = await runBackportViaCli([
+    const { output, code } = await runBackportViaCli([
       '--json',
       '--repo=backport-org/backport-e2e',
       '--pr=9',
@@ -121,6 +121,8 @@ describe('non interactive (json) error handling', () => {
       `--github-token=${githubToken}`,
     ]);
 
+    // the backport to the target branch failed
+    expect(code).toBe(1);
     const backportResult = JSON.parse(output) as BackportResponse;
     const error = backportResult
       .results[0] as ErrorResult<'invalid-branch-exception'>;
