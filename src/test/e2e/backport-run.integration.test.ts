@@ -70,7 +70,7 @@ describe('backportRun with real git', () => {
     vi.spyOn(os, 'homedir').mockReturnValue(homePath);
 
     // there is no project config (`.backportrc.json`)
-    vi.mocked(findUp).mockResolvedValue(undefined);
+    vi.mocked(findUp).mockResolvedValue(undefined as any);
 
     ({ cleanCommit, conflictingCommit } = await createRemoteRepositories());
 
