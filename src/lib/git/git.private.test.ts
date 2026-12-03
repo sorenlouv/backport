@@ -1,7 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Commit } from '../../entrypoint.api.js';
-import type { ValidConfigOptions } from '../../options/options.js';
+import { createCommit, createOptions } from '../../test/factories.js';
 import { exec } from '../../test/helpers/child-process-helper.js';
 import { getDevGithubToken } from '../../test/helpers/get-dev-github-token.js';
 import {
@@ -42,10 +41,11 @@ describe('git.private', () => {
 
     it('creates the backport branch when `targetBranch` exists', async () => {
       await createBackportBranch({
-        options: {
+        options: createOptions({
+          interactive: false,
           repoOwner: 'origin',
           workdir: cwd,
-        } as ValidConfigOptions,
+        }),
         sourceBranch: 'main',
         targetBranch: '7.x',
         backportBranch: 'my-backport-branch',
@@ -57,10 +57,11 @@ describe('git.private', () => {
     it('throws a handled error when `targetBranch` does not exist', async () => {
       await expect(async () => {
         await createBackportBranch({
-          options: {
+          options: createOptions({
+            interactive: false,
             repoOwner: 'origin',
             workdir: cwd,
-          } as ValidConfigOptions,
+          }),
           sourceBranch: 'main',
           targetBranch: 'foo',
           backportBranch: 'my-backport-branch',
@@ -82,10 +83,11 @@ describe('git.private', () => {
         cwd,
       );
       await createBackportBranch({
-        options: {
+        options: createOptions({
+          interactive: false,
           repoOwner: 'origin',
           workdir: cwd,
-        } as ValidConfigOptions,
+        }),
         sourceBranch: 'main',
         targetBranch: '7.x',
         backportBranch: 'my-backport-branch',
@@ -99,11 +101,13 @@ describe('git.private', () => {
     it('throws error when repo does not exist', async () => {
       await expect(async () => {
         await pushBackportBranch({
-          options: {
+          options: createOptions({
+            fork: false,
+            interactive: false,
             repoOwner: 'sorenlouv',
             repoName: 'repo-with-conflicts',
             workdir: cwd,
-          } as ValidConfigOptions,
+          }),
           backportBranch: 'my-backport-branch',
         });
       }).rejects.toThrowErrorMatchingInlineSnapshot(`
@@ -124,10 +128,10 @@ describe('git.private', () => {
     });
 
     it('should commit cherypicked changes after conflicts have been resolved', async () => {
-      const options = { workdir: cwd } as ValidConfigOptions;
-      const commit = {
+      const options = createOptions({ noVerify: false, workdir: cwd });
+      const commit = createCommit({
         sourceCommit: { message: 'my fallback commit message' },
-      } as Commit;
+      });
 
       await gitClone(
         'https://github.com/backport-org/repo-with-conflicts.git',
@@ -239,7 +243,7 @@ describe('git.private', () => {
     describe('getIsMergeCommit', () => {
       it('returns true for first merge commit', async () => {
         const res = await getIsMergeCommit(
-          { workdir: cwd } as ValidConfigOptions,
+          createOptions({ workdir: cwd }),
           MERGE_COMMIT_HASH_1,
         );
 
@@ -248,7 +252,7 @@ describe('git.private', () => {
 
       it('returns true for second merge commit', async () => {
         const res = await getIsMergeCommit(
-          { workdir: cwd } as ValidConfigOptions,
+          createOptions({ workdir: cwd }),
           MERGE_COMMIT_HASH_2,
         );
 
@@ -257,7 +261,7 @@ describe('git.private', () => {
 
       it('returns false for rebased commits', async () => {
         const res = await getIsMergeCommit(
-          { workdir: cwd } as ValidConfigOptions,
+          createOptions({ workdir: cwd }),
           REBASE_COMMIT_HASH,
         );
 
@@ -266,7 +270,7 @@ describe('git.private', () => {
 
       it('returns false for squashed commits', async () => {
         const res = await getIsMergeCommit(
-          { workdir: cwd } as ValidConfigOptions,
+          createOptions({ workdir: cwd }),
           SQUASH_COMMIT_HASH,
         );
 
@@ -277,7 +281,7 @@ describe('git.private', () => {
     describe('getShasInMergeCommit', () => {
       it('returns a list of commit hashes - excluding the merge hash itself', async () => {
         const shas = await getShasInMergeCommit(
-          { workdir: cwd } as ValidConfigOptions,
+          createOptions({ workdir: cwd }),
           MERGE_COMMIT_HASH_1,
         );
 
@@ -297,7 +301,7 @@ describe('git.private', () => {
 
       it('returns empty for squash commits', async () => {
         const shas = await getShasInMergeCommit(
-          { workdir: cwd } as ValidConfigOptions,
+          createOptions({ workdir: cwd }),
           SQUASH_COMMIT_HASH,
         );
 

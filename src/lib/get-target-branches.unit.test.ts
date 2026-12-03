@@ -1,5 +1,5 @@
 import type { TargetBranchChoice } from '../options/option-schema.js';
-import type { ValidConfigOptions } from '../options/options.js';
+import { createCommit, createOptions } from '../test/factories.js';
 import type { SpyHelper } from '../types/spy-helper.js';
 import {
   getTargetBranches,
@@ -23,12 +23,15 @@ describe('getTargetBranches', () => {
     let branches: string[];
 
     beforeEach(async () => {
-      const options = {
+      const options = createOptions({
         targetBranches: [] as string[],
-        targetBranchChoices: [{ name: 'branchA' }, { name: 'branchB' }],
+        targetBranchChoices: [
+          { name: 'branchA', value: 'branchA' },
+          { name: 'branchB', value: 'branchB' },
+        ],
         multipleBranches: false,
         interactive: true,
-      } as ValidConfigOptions;
+      });
 
       const commits: Commit[] = [
         {
@@ -78,11 +81,11 @@ describe('getTargetBranches', () => {
 
     beforeEach(async () => {
       branches = await getTargetBranches(
-        {
+        createOptions({
           targetBranches: ['branchA', 'branchB'],
           targetBranchChoices: [],
           multipleBranches: false,
-        } as unknown as ValidConfigOptions,
+        }),
         [],
       );
     });
@@ -102,9 +105,9 @@ describe('getTargetBranches', () => {
 
       await expect(() => {
         return getTargetBranches(
-          {
+          createOptions({
             interactive: false,
-          } as unknown as ValidConfigOptions,
+          }),
           commits,
         );
       }).rejects.toThrow('There are no branches to backport to. Aborting.');
@@ -112,18 +115,34 @@ describe('getTargetBranches', () => {
 
     it('should return missing backports', async () => {
       const commits = [
-        {
+        createCommit({
           suggestedTargetBranches: ['7.x'],
           targetPullRequestStates: [
-            { branch: '7.2', state: 'MERGED' },
-            { branch: '7.1', state: 'OPEN' },
-            { branch: '7.x', state: 'NOT_CREATED' },
+            {
+              branch: '7.2',
+              state: 'MERGED',
+              number: 72,
+              url: 'https://github.com/backport-org/backport-e2e/pull/72',
+            },
+            {
+              branch: '7.1',
+              state: 'OPEN',
+              number: 71,
+              url: 'https://github.com/backport-org/backport-e2e/pull/71',
+            },
+            {
+              branch: '7.x',
+              state: 'NOT_CREATED',
+              label: 'v7.x',
+              branchLabelMappingKey: '^v7.x$',
+              isSourceBranch: false,
+            },
           ],
-        },
-      ] as Commit[];
+        }),
+      ];
 
       const targetBranches = await getTargetBranches(
-        { interactive: false } as unknown as ValidConfigOptions,
+        createOptions({ interactive: false }),
         commits,
       );
       expect(targetBranches).toEqual(['7.x']);
@@ -133,7 +152,7 @@ describe('getTargetBranches', () => {
   describe('when `targetPullRequestStates` is missing a backport to 7.x', () => {
     let targetBranchChoices: TargetBranchChoice[];
     beforeEach(async () => {
-      const options = {
+      const options = createOptions({
         interactive: true,
         targetBranches: [] as string[],
         multipleBranches: true,
@@ -146,7 +165,7 @@ describe('getTargetBranches', () => {
         ] as TargetBranchChoice[],
         branchLabelMapping: {},
         sourceBranch: 'master',
-      } as ValidConfigOptions;
+      });
 
       const commits: Commit[] = [
         {
@@ -205,9 +224,9 @@ describe('getTargetBranches', () => {
     let branches: string[];
 
     beforeEach(async () => {
-      const options = {
+      const options = createOptions({
         interactive: false,
-      } as ValidConfigOptions;
+      });
 
       const commits: Commit[] = [
         {
@@ -246,16 +265,16 @@ describe('getTargetBranches', () => {
 });
 
 describe('getTargetBranchChoices', () => {
-  const options = {
+  const options = createOptions({
     interactive: true,
     targetBranchChoices: [
-      { name: 'master', checked: true },
-      { name: '7.x', checked: true },
-      { name: '7.8', checked: false },
-      { name: '7.7', checked: false },
+      { name: 'master', value: 'master', checked: true },
+      { name: '7.x', value: '7.x', checked: true },
+      { name: '7.8', value: '7.8', checked: false },
+      { name: '7.7', value: '7.7', checked: false },
     ],
     branchLabelMapping: {},
-  } as unknown as ValidConfigOptions;
+  });
 
   const sourceBranch = 'master';
 

@@ -1,5 +1,5 @@
 import { RequestError } from '@octokit/request-error';
-import type { ValidConfigOptions } from '../../options/options.js';
+import { createOptions } from '../../test/factories.js';
 import {
   cleanupFetchMock,
   mockGraphqlRequest,
@@ -214,11 +214,11 @@ describe('retrying GitHub requests', () => {
 
         const res = await settle(
           disablePullRequestAutoMerge(
-            {
+            createOptions({
               ...options,
               repoOwner: 'elastic',
               repoName: 'kibana',
-            } as ValidConfigOptions,
+            }),
             1337,
           ),
         );

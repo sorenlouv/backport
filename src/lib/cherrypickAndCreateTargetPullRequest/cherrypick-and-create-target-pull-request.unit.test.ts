@@ -1,6 +1,6 @@
 import os from 'node:os';
 import type { MockInstance } from 'vitest';
-import type { ValidConfigOptions } from '../../options/options.js';
+import { createOptions } from '../../test/factories.js';
 import type { CapturedGraphqlCall } from '../../test/helpers/mock-fetch.js';
 import {
   cleanupFetchMock,
@@ -59,7 +59,7 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
     let oraSpy: MockInstance;
 
     beforeEach(async () => {
-      const options = {
+      const options = createOptions({
         assignees: [] as string[],
         authenticatedUsername: 'sqren_authenticated',
         author: 'sorenlouv',
@@ -71,6 +71,7 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
         gitAuthorName: 'Soren L',
         githubApiBaseUrlV4: 'http://localhost/graphql',
         interactive: false,
+        noVerify: false,
         prTitle: '[{{targetBranch}}] {{commitMessages}}',
         repoForkOwner: 'sorenlouv',
         repoName: 'kibana',
@@ -79,7 +80,7 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
         sourceBranch: 'myDefaultSourceBranch',
         sourcePRLabels: [] as string[],
         targetPRLabels: ['backport'],
-      } as ValidConfigOptions;
+      });
 
       const commits: Commit[] = [
         {
@@ -183,6 +184,7 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
 
         ### Questions ?
         Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)",
+            "draft": false,
             "head": "sorenlouv:backport/6.x/pr-1000_pr-2000",
             "title": "[6.x] My original commit message (#1000) | My other commit message (#2000)",
           },
@@ -238,11 +240,12 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
     let createPullRequestCalls: unknown[];
 
     beforeEach(async () => {
-      const options = {
+      const options = createOptions({
         assignees: [] as string[],
         authenticatedUsername: 'sqren_authenticated',
         author: 'sorenlouv',
         fork: true,
+        interactive: false,
         prTitle: '[{{targetBranch}}] {{commitMessages}}',
         repoForkOwner: 'the_fork_owner',
         repoName: 'kibana',
@@ -251,7 +254,7 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
         sourcePRLabels: [] as string[],
         targetPRLabels: ['backport'],
         githubApiBaseUrlV4: 'http://localhost/graphql',
-      } as ValidConfigOptions;
+      });
 
       const commits: Commit[] = [
         {
@@ -303,6 +306,7 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
 
         ### Questions ?
         Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)",
+            "draft": false,
             "head": "the_fork_owner:backport/6.x/commit-mySha",
             "title": "[6.x] My original commit message",
           },
@@ -320,12 +324,13 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
     let createPullRequestCalls: unknown[];
 
     beforeEach(async () => {
-      const options = {
+      const options = createOptions({
         assignees: [] as string[],
         authenticatedUsername: 'sqren_authenticated',
         author: 'sorenlouv',
         fork: true,
         githubApiBaseUrlV4: 'http://localhost/graphql',
+        interactive: false,
         prTitle: '[{{targetBranch}}] {{commitMessages}}',
         repoForkOwner: 'sorenlouv',
         repoName: 'kibana',
@@ -334,7 +339,7 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
         sourceBranch: 'myDefaultSourceBranch',
         sourcePRLabels: [] as string[],
         targetPRLabels: ['backport'],
-      } as ValidConfigOptions;
+      });
 
       mockGraphqlRequest<TargetBranchResponse>({
         operationName: 'GetBranchId',
@@ -384,6 +389,7 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
 
         ### Questions ?
         Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)",
+            "draft": false,
             "head": "sorenlouv:backport/6.x/commit-mySha",
             "title": "[6.x] My original commit message",
           },
@@ -400,7 +406,7 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
     let addAssigneesCalls: any[];
 
     beforeEach(async () => {
-      const options = {
+      const options = createOptions({
         assignees: [] as string[],
         autoAssign: true,
         authenticatedUsername: 'sqren_authenticated',
@@ -416,7 +422,7 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
         sourceBranch: 'myDefaultSourceBranch',
         sourcePRLabels: [] as string[],
         targetPRLabels: ['backport'],
-      } as ValidConfigOptions;
+      });
 
       mockGraphqlRequest<TargetBranchResponse>({
         operationName: 'GetBranchId',

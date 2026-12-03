@@ -1,5 +1,5 @@
 import os from 'node:os';
-import type { ValidConfigOptions } from '../../options/options.js';
+import { createOptions } from '../../test/factories.js';
 import type { SpyHelper } from '../../types/spy-helper.js';
 import * as childProcess from '../child-process-promisified.js';
 import type { Commit } from '../sourceCommit/parse-source-commit.js';
@@ -41,10 +41,10 @@ describe('getUnstagedFiles', () => {
       cmdArgs: [],
     });
 
-    const options = {
+    const options = createOptions({
       repoOwner: 'elastic',
       repoName: 'kibana',
-    } as ValidConfigOptions;
+    });
 
     await expect(getUnstagedFiles(options)).resolves.toEqual([
       '/myHomeDir/.backport/repositories/elastic/kibana/conflicting-file.txt',
@@ -60,10 +60,10 @@ describe('getUnstagedFiles', () => {
       cmdArgs: [],
     });
 
-    const options = {
+    const options = createOptions({
       repoOwner: 'elastic',
       repoName: 'kibana',
-    } as ValidConfigOptions;
+    });
 
     await expect(getUnstagedFiles(options)).resolves.toEqual([]);
   });
@@ -78,10 +78,10 @@ describe('getStagedFiles', () => {
       cmdArgs: [],
     });
 
-    const options = {
+    const options = createOptions({
       repoOwner: 'elastic',
       repoName: 'kibana',
-    } as ValidConfigOptions;
+    });
 
     await expect(getStagedFiles(options)).resolves.toEqual([
       '/myHomeDir/.backport/repositories/elastic/kibana/staged-file.txt',
@@ -97,10 +97,10 @@ describe('getStagedFiles', () => {
       cmdArgs: [],
     });
 
-    const options = {
+    const options = createOptions({
       repoOwner: 'elastic',
       repoName: 'kibana',
-    } as ValidConfigOptions;
+    });
 
     await expect(getStagedFiles(options)).resolves.toEqual([]);
   });
@@ -287,10 +287,10 @@ describe('getConflictingFiles', () => {
     });
     vi.spyOn(childProcess, 'spawnPromise').mockRejectedValueOnce(err);
 
-    const options = {
+    const options = createOptions({
       repoOwner: 'elastic',
       repoName: 'kibana',
-    } as ValidConfigOptions;
+    });
 
     expect(await getConflictingFiles(options)).toEqual([
       {
@@ -303,10 +303,11 @@ describe('getConflictingFiles', () => {
 });
 
 describe('createBackportBranch', () => {
-  const options = {
+  const options = createOptions({
+    interactive: false,
     repoOwner: 'elastic',
     repoName: 'kibana',
-  } as ValidConfigOptions;
+  });
 
   const sourceBranch = 'main';
   const targetBranch = '4.x';
@@ -402,10 +403,10 @@ describe('createBackportBranch', () => {
 
 describe('deleteRemote', () => {
   const remoteName = 'my-remote';
-  const options = {
+  const options = createOptions({
     repoOwner: 'elastic',
     repoName: 'kibana',
-  } as ValidConfigOptions;
+  });
 
   it('should swallow "no such remote" error on git before 2.30.0', async () => {
     const err = new childProcess.SpawnError({
@@ -457,11 +458,11 @@ describe('deleteRemote', () => {
 });
 
 describe('cherrypick', () => {
-  const options = {
+  const options = createOptions({
     cherryPickRef: true,
     repoOwner: 'elastic',
     repoName: 'kibana',
-  } as ValidConfigOptions;
+  });
 
   it('should return `needsResolving: false` when no errors are encountered', async () => {
     vi.spyOn(childProcess, 'spawnPromise').mockResolvedValueOnce({
@@ -1207,10 +1208,10 @@ Or refer to the git documentation for more information: https://git-scm.com/docs
 });
 
 describe('cherrypickAbort', () => {
-  const options = {
+  const options = createOptions({
     repoOwner: 'elastic',
     repoName: 'kibana',
-  } as ValidConfigOptions;
+  });
 
   it('should call git cherry-pick --abort', async () => {
     const spy = vi
@@ -1238,11 +1239,11 @@ describe('cherrypickAbort', () => {
 });
 
 describe('cherrypick with strategyOption', () => {
-  const options = {
+  const options = createOptions({
     cherryPickRef: true,
     repoOwner: 'elastic',
     repoName: 'kibana',
-  } as ValidConfigOptions;
+  });
 
   it('should include --strategy-option when strategyOption is provided', async () => {
     const spawnSpy = vi
@@ -1291,10 +1292,10 @@ describe('cherrypick with strategyOption', () => {
 });
 
 describe('getRerereConfig', () => {
-  const options = {
+  const options = createOptions({
     repoOwner: 'elastic',
     repoName: 'kibana',
-  } as ValidConfigOptions;
+  });
 
   it('parses booleans from git config canonical output', async () => {
     const spy = vi.spyOn(childProcess, 'spawnPromise');
@@ -1313,7 +1314,7 @@ describe('getRerereConfig', () => {
       cmdArgs: [],
     });
 
-    const cfg = await getRerereConfig(options as ValidConfigOptions);
+    const cfg = await getRerereConfig(options);
     expect(cfg).toEqual({ enabled: true, autoUpdate: false });
   });
 
@@ -1323,16 +1324,17 @@ describe('getRerereConfig', () => {
     spy.mockRejectedValueOnce(new Error('not found'));
     spy.mockRejectedValueOnce(new Error('not found'));
 
-    const cfg = await getRerereConfig(options as ValidConfigOptions);
+    const cfg = await getRerereConfig(options);
     expect(cfg).toEqual({ enabled: false, autoUpdate: false });
   });
 });
 
 describe('commitChanges', () => {
-  const options = {
+  const options = createOptions({
+    noVerify: false,
     repoOwner: 'elastic',
     repoName: 'kibana',
-  } as ValidConfigOptions;
+  });
 
   const commit: Commit = {
     author: { email: 'soren.louv@elastic.co', name: 'Søren Louv-Jansen' },
@@ -1445,12 +1447,12 @@ describe('commitChanges', () => {
 });
 
 describe('addRemote', () => {
-  const options = {
+  const options = createOptions({
     githubToken: 'myAccessToken',
     repoOwner: 'elastic',
     repoName: 'kibana',
     gitHostname: 'github.com',
-  } as ValidConfigOptions;
+  });
 
   it('add correct origin remote', async () => {
     const spy = vi
@@ -1512,12 +1514,12 @@ describe('addRemote', () => {
 });
 
 describe('setRemote', () => {
-  const options = {
+  const options = createOptions({
     githubToken: 'myAccessToken',
     repoOwner: 'elastic',
     repoName: 'kibana',
     gitHostname: 'github.com',
-  } as ValidConfigOptions;
+  });
 
   it('updates the url of an existing remote', async () => {
     const spy = vi
@@ -1547,13 +1549,14 @@ describe('setRemote', () => {
 });
 
 describe('pushBackportBranch', () => {
-  const options = {
+  const options = createOptions({
     authenticatedUsername: 'sqren_authenticated',
     fork: true,
+    interactive: false,
     repoForkOwner: 'the_fork_owner',
     repoName: 'kibana',
     repoOwner: 'elastic',
-  } as ValidConfigOptions;
+  });
 
   const backportBranch = 'backport/7.x/pr-2';
 

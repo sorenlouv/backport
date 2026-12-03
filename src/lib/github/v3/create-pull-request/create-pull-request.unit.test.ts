@@ -1,4 +1,4 @@
-import type { ValidConfigOptions } from '../../../../options/options.js';
+import { createOptions } from '../../../../test/factories.js';
 import {
   cleanupFetchMock,
   mockFetchResponse,
@@ -8,13 +8,13 @@ import {
 import type { PullRequestPayload } from './create-pull-request.js';
 import { createPullRequest } from './create-pull-request.js';
 
-const options = {
+const options = createOptions({
   githubToken: 'my-token',
   githubApiBaseUrlV3: 'http://localhost/rest',
   githubApiBaseUrlV4: 'http://localhost/graphql',
   interactive: false,
   draft: false,
-} as ValidConfigOptions;
+});
 
 const prPayload: PullRequestPayload = {
   owner: 'elastic',

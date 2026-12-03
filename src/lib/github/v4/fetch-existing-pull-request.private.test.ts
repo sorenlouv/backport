@@ -1,4 +1,4 @@
-import type { ValidConfigOptions } from '../../../options/options.js';
+import { createOptions } from '../../../test/factories.js';
 import { getDevGithubToken } from '../../../test/helpers/get-dev-github-token.js';
 import { fetchExistingPullRequest } from './fetch-existing-pull-request.js';
 
@@ -7,9 +7,9 @@ const githubToken = getDevGithubToken();
 describe('fetchExistingPullRequest', () => {
   describe('when PR does not exist', () => {
     it('returns undefined', async () => {
-      const options = {
+      const options = createOptions({
         githubToken,
-      } as ValidConfigOptions;
+      });
 
       const prPayload = {
         owner: 'backport-org',
@@ -29,9 +29,9 @@ describe('fetchExistingPullRequest', () => {
 
   describe('when PR exists', () => {
     it('returns the PR number and url', async () => {
-      const options = {
+      const options = createOptions({
         githubToken,
-      } as ValidConfigOptions;
+      });
 
       const prPayload = {
         owner: 'backport-org',

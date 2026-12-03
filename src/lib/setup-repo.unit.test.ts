@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import type { MockInstance } from 'vitest';
 import type { ValidConfigOptions } from '../options/options.js';
+import { createOptions } from '../test/factories.js';
 import type { SpyHelper } from '../types/spy-helper.js';
 import * as childProcess from './child-process-promisified.js';
 import * as gitModule from './git/index.js';
@@ -39,12 +40,14 @@ describe('setupRepo', () => {
       );
 
       await expect(
-        setupRepo({
-          repoName: 'kibana',
-          repoOwner: 'elastic',
-          cwd: '/path/to/source/repo',
-          interactive: false,
-        } as ValidConfigOptions),
+        setupRepo(
+          createOptions({
+            repoName: 'kibana',
+            repoOwner: 'elastic',
+            cwd: '/path/to/source/repo',
+            interactive: false,
+          }),
+        ),
       ).rejects.toThrow('Simulated git clone failure');
 
       expect(fs.rm).toHaveBeenCalledWith(
@@ -97,13 +100,15 @@ describe('setupRepo', () => {
         onClose(0);
       }, 50);
 
-      await setupRepo({
-        repoName: 'kibana',
-        repoOwner: 'elastic',
-        gitHostname: 'github.com',
-        cwd: '/path/to/source/repo',
-        interactive: false,
-      } as ValidConfigOptions);
+      await setupRepo(
+        createOptions({
+          repoName: 'kibana',
+          repoOwner: 'elastic',
+          gitHostname: 'github.com',
+          cwd: '/path/to/source/repo',
+          interactive: false,
+        }),
+      );
 
       expect(spinnerTextSpy.mock.calls.map((call) => call[0]))
         .toMatchInlineSnapshot(`
@@ -141,14 +146,16 @@ describe('setupRepo', () => {
       );
 
     const setup = (options: Partial<ValidConfigOptions>) =>
-      setupRepo({
-        repoName: 'kibana',
-        repoOwner: 'elastic',
-        gitHostname: 'github.com',
-        cwd: '/path/to/source/repo',
-        interactive: false,
-        ...options,
-      } as ValidConfigOptions);
+      setupRepo(
+        createOptions({
+          repoName: 'kibana',
+          repoOwner: 'elastic',
+          gitHostname: 'github.com',
+          cwd: '/path/to/source/repo',
+          interactive: false,
+          ...options,
+        }),
+      );
 
     beforeEach(() => {
       vi.spyOn(gitModule, 'getLocalSourceRepoPath').mockResolvedValue(
@@ -195,15 +202,17 @@ describe('setupRepo', () => {
 
       vi.spyOn(gitModule, 'cloneRepo');
 
-      await setupRepo({
-        githubToken: 'myAccessToken',
-        authenticatedUsername: 'sqren_authenticated',
-        cwd: '/path/to/source/repo',
-        fork: true,
-        repoForkOwner: 'sorenlouv',
-        repoName: 'kibana',
-        repoOwner: 'elastic',
-      } as ValidConfigOptions);
+      await setupRepo(
+        createOptions({
+          githubToken: 'myAccessToken',
+          authenticatedUsername: 'sqren_authenticated',
+          cwd: '/path/to/source/repo',
+          fork: true,
+          repoForkOwner: 'sorenlouv',
+          repoName: 'kibana',
+          repoOwner: 'elastic',
+        }),
+      );
     });
 
     it('should not delete the existing repo', () => {
@@ -270,14 +279,16 @@ describe('setupRepo', () => {
 
       mockGitClone();
 
-      await setupRepo({
-        githubToken: 'myAccessToken',
-        gitHostname: 'github.com',
-        repoName: 'kibana',
-        repoOwner: 'elastic',
-        cwd: '/path/to/source/repo',
-        interactive: false,
-      } as ValidConfigOptions);
+      await setupRepo(
+        createOptions({
+          githubToken: 'myAccessToken',
+          gitHostname: 'github.com',
+          repoName: 'kibana',
+          repoOwner: 'elastic',
+          cwd: '/path/to/source/repo',
+          interactive: false,
+        }),
+      );
     });
 
     it('should clone it from github.com', () => {
@@ -307,12 +318,14 @@ describe('setupRepo', () => {
 
       mockGitClone();
 
-      await setupRepo({
-        repoName: 'kibana',
-        repoOwner: 'elastic',
-        cwd: '/path/to/source/repo',
-        interactive: false,
-      } as ValidConfigOptions);
+      await setupRepo(
+        createOptions({
+          repoName: 'kibana',
+          repoOwner: 'elastic',
+          cwd: '/path/to/source/repo',
+          interactive: false,
+        }),
+      );
     });
 
     it('should clone it from local folder', () => {
@@ -334,13 +347,15 @@ describe('setupRepo', () => {
   describe('if `repoPath` is a parent of current working directory (cwd)', () => {
     it('should clone it from local folder', async () => {
       await expect(() =>
-        setupRepo({
-          repoName: 'kibana',
-          repoOwner: 'elastic',
-          cwd: '/myHomeDir/.backport/repositories/owner/repo/foo',
-          workdir: '/myHomeDir/.backport/repositories/owner/repo',
-          interactive: false,
-        } as ValidConfigOptions),
+        setupRepo(
+          createOptions({
+            repoName: 'kibana',
+            repoOwner: 'elastic',
+            cwd: '/myHomeDir/.backport/repositories/owner/repo/foo',
+            workdir: '/myHomeDir/.backport/repositories/owner/repo',
+            interactive: false,
+          }),
+        ),
       ).rejects.toThrow(
         'Refusing to clone repo into "/myHomeDir/.backport/repositories/owner/repo" when current working directory is "/myHomeDir/.backport/repositories/owner/repo/foo". Please change backport directory via `--dir` option or run backport from another location',
       );

@@ -1,5 +1,5 @@
 import stripAnsi from 'strip-ansi';
-import type { ValidConfigOptions } from '../../options/options.js';
+import { createOptions } from '../../test/factories.js';
 import * as git from '../git/index.js';
 import * as fetchCommitsByAuthorModule from '../github/v4/fetchCommits/fetch-commits-by-author.js';
 import type { TargetPullRequest } from '../sourceCommit/get-pull-request-states.js';
@@ -52,7 +52,7 @@ describe('getCommitsWithoutBackports', () => {
       vi.spyOn(git, 'getIsCommitInBranch').mockResolvedValueOnce(false);
 
       return getCommitsWithoutBackports({
-        options: {} as ValidConfigOptions,
+        options: createOptions(),
         commit: {
           author: { email: 'soren.louv@elastic.co', name: 'Søren Louv-Jansen' },
           suggestedTargetBranches: [],
@@ -192,7 +192,7 @@ describe('getCommitsWithoutBackports', () => {
       vi.spyOn(git, 'getIsCommitInBranch').mockResolvedValueOnce(false);
 
       return getCommitsWithoutBackports({
-        options: {} as ValidConfigOptions,
+        options: createOptions(),
         commit: {
           author: { email: 'soren.louv@elastic.co', name: 'Søren Louv-Jansen' },
           suggestedTargetBranches: [],
@@ -290,7 +290,7 @@ describe('getCommitsWithoutBackports', () => {
       vi.spyOn(git, 'getIsCommitInBranch').mockResolvedValueOnce(false);
 
       return getCommitsWithoutBackports({
-        options: {} as ValidConfigOptions,
+        options: createOptions(),
 
         // commit that is being backported
         commit: {
@@ -366,7 +366,7 @@ describe('getCommitsWithoutBackports', () => {
       vi.spyOn(git, 'getIsCommitInBranch').mockResolvedValueOnce(false);
 
       const commitsWithoutBackports = await getCommitsWithoutBackports({
-        options: {} as ValidConfigOptions,
+        options: createOptions(),
         commit: {
           author: { email: 'soren.louv@elastic.co', name: 'Søren Louv-Jansen' },
           suggestedTargetBranches: [],

@@ -1,5 +1,6 @@
 import type { BackportResponse } from '../../../backport-run.js';
 import type { ValidConfigOptions } from '../../../options/options.js';
+import { createOptions } from '../../../test/factories.js';
 import {
   cleanupFetchMock,
   mockFetchResponse,
@@ -32,7 +33,7 @@ describe('createStatusComment', () => {
     });
 
     await createStatusComment({
-      options: {
+      options: createOptions({
         repoName: 'kibana',
         repoOwner: 'elastic',
         githubToken,
@@ -41,7 +42,7 @@ describe('createStatusComment', () => {
         publishStatusCommentOnFailure: true,
         githubApiBaseUrlV3: 'https://api.github.com',
         interactive: false,
-      } as ValidConfigOptions,
+      }),
       backportResponse: {
         commits: [{ sourcePullRequest: { number: 100 } }],
         results: [
@@ -64,10 +65,11 @@ describe('createStatusComment', () => {
 describe('getCommentBody', () => {
   describe('when an unknown error occurs', () => {
     const getParams = (opts: Partial<ValidConfigOptions>) => ({
-      options: {
+      options: createOptions({
         backportBinary: 'node scripts/backport',
+        publishStatusCommentOnSuccess: false,
         ...opts,
-      } as ValidConfigOptions,
+      }),
       pullNumber: 55,
       backportResponse: {
         commits: [],
@@ -110,12 +112,13 @@ describe('getCommentBody', () => {
 
   describe('when all backports succeed', () => {
     const getParams = (opts: Partial<ValidConfigOptions>) => ({
-      options: {
+      options: createOptions({
         repoName: 'kibana',
         repoOwner: 'elastic',
         autoMerge: true,
+        publishStatusCommentOnSuccess: false,
         ...opts,
-      } as ValidConfigOptions,
+      }),
       pullNumber: 55,
       backportResponse: {
         commits: [],
@@ -166,13 +169,14 @@ describe('getCommentBody', () => {
 
   describe('when all backports fail', () => {
     const getParams = (opts: Partial<ValidConfigOptions>) => ({
-      options: {
+      options: createOptions({
         repoName: 'kibana',
         repoOwner: 'elastic',
         autoMerge: true,
         backportBinary: 'node scripts/backport',
+        publishStatusCommentOnSuccess: false,
         ...opts,
-      } as ValidConfigOptions,
+      }),
       pullNumber: 55,
       backportResponse: {
         commits: [],
@@ -225,13 +229,14 @@ describe('getCommentBody', () => {
 
   describe('when some backports fail', () => {
     const getParams = (opts: Partial<ValidConfigOptions>) => ({
-      options: {
+      options: createOptions({
         repoName: 'kibana',
         repoOwner: 'elastic',
         autoMerge: true,
         backportBinary: 'node scripts/backport',
+        publishStatusCommentOnSuccess: false,
         ...opts,
-      } as ValidConfigOptions,
+      }),
       pullNumber: 55,
       backportResponse: {
         commits: [],
@@ -287,13 +292,14 @@ describe('getCommentBody', () => {
 
   describe('when some backports fail due to conflicts', () => {
     const getParams = (opts: Partial<ValidConfigOptions>) => ({
-      options: {
+      options: createOptions({
         repoName: 'kibana',
         repoOwner: 'elastic',
         autoMerge: true,
         backportBinary: 'node scripts/backport',
+        publishStatusCommentOnSuccess: false,
         ...opts,
-      } as ValidConfigOptions,
+      }),
       pullNumber: 55,
       backportResponse: {
         commits: [],
@@ -454,13 +460,14 @@ describe('getCommentBody', () => {
 
   describe('when backport was aborted due to missing branches', () => {
     const getParams = (opts: Partial<ValidConfigOptions>) => ({
-      options: {
+      options: createOptions({
         repoName: 'kibana',
         repoOwner: 'elastic',
         autoMerge: true,
         backportBinary: 'node scripts/backport',
+        publishStatusCommentOnSuccess: false,
         ...opts,
-      } as ValidConfigOptions,
+      }),
       pullNumber: 55,
       backportResponse: {
         commits: [],
@@ -504,14 +511,15 @@ describe('getCommentBody', () => {
 
   describe('when backport was aborted during conflict resolution', () => {
     const getParams = (opts: Partial<ValidConfigOptions>) => ({
-      options: {
+      options: createOptions({
         interactive: true,
         repoName: 'kibana',
         repoOwner: 'elastic',
         autoMerge: true,
         backportBinary: 'node scripts/backport',
+        publishStatusCommentOnSuccess: false,
         ...opts,
-      } as ValidConfigOptions,
+      }),
       pullNumber: 55,
       backportResponse: {
         commits: [],
@@ -571,14 +579,15 @@ describe('getCommentBody', () => {
 
   describe("when target branch doesn't exist", () => {
     const getParams = (opts: Partial<ValidConfigOptions>) => ({
-      options: {
+      options: createOptions({
         interactive: true,
         repoName: 'kibana',
         repoOwner: 'elastic',
         autoMerge: true,
         backportBinary: 'node scripts/backport',
+        publishStatusCommentOnSuccess: false,
         ...opts,
-      } as ValidConfigOptions,
+      }),
       pullNumber: 55,
       backportResponse: {
         commits: [],
@@ -626,14 +635,15 @@ describe('getCommentBody', () => {
 
   describe('when target branch is invalid', () => {
     const getParams = (opts: Partial<ValidConfigOptions>) => ({
-      options: {
+      options: createOptions({
         interactive: true,
         repoName: 'kibana',
         repoOwner: 'elastic',
         autoMerge: true,
         backportBinary: 'node scripts/backport',
+        publishStatusCommentOnSuccess: false,
         ...opts,
-      } as ValidConfigOptions,
+      }),
       pullNumber: 55,
       backportResponse: {
         commits: [],
@@ -681,7 +691,7 @@ describe('getCommentBody', () => {
 
   describe('shield.io badges', () => {
     const getParams = (opts: Partial<ValidConfigOptions>) => ({
-      options: {
+      options: createOptions({
         interactive: true,
         repoName: 'kibana',
         repoOwner: 'elastic',
@@ -689,7 +699,7 @@ describe('getCommentBody', () => {
         backportBinary: 'node scripts/backport',
         publishStatusCommentOnSuccess: true,
         ...opts,
-      } as ValidConfigOptions,
+      }),
       pullNumber: 55,
       backportResponse: {
         commits: [],
