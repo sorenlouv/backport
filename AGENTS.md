@@ -35,6 +35,7 @@ Test conventions:
 - `cleanupFetchMock()` fails the test if a request was made that no mock matched, even when the code under test swallows the error. Mock every request a test triggers.
 - Unit tests must not load the real logger (it writes to `~/.backport`). It is mocked globally in `src/test/setupFiles/automatic-mocks.ts`.
 - Test-only fixtures and mocks live in `src/test/`, which is excluded from the published build.
+- `src/test/e2e/backport-run.integration.test.ts` runs `backportRun` end to end with real git against local bare repositories and a mocked Github API. Prefer adding a scenario there over mocking `spawnPromise` when a change touches the clone, cherry-pick or push flow.
 
 ## Lint and format
 
