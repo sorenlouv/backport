@@ -70,15 +70,23 @@ export async function enablePullRequestAutoMerge(
   return result.data?.enablePullRequestAutoMerge?.pullRequest?.number;
 }
 
-// Auto-merge cannot be enabled when there is nothing to wait for: the branch has no required status checks, or the pull request can already be merged.
+// Auto-merge cannot be enabled when there is nothing to wait for: the branch has no protection rules, or the pull request can already be merged.
 // The pull request is then merged right away (see `autoMergeNowOrLater`).
+const AUTO_MERGE_NOT_AVAILABLE_MESSAGES = [
+  // the branch has no protection rules. Github sends this until it has computed whether the pull request can be merged, which takes a moment after it is created
+  'Protected branch rules not configured for this branch',
+  // the same, as Github worded it before
+  'Branch does not have required protected branch rules',
+  // the pull request can be merged now
+  'Pull request is in clean status',
+];
+
 function isAutoMergeNotAvailableError(error: GitHubGraphQLError) {
   return (
     // Github sends the type next to the message, not in `extensions`
     error.originalError?.type === 'UNPROCESSABLE' &&
-    (error.message.includes(
-      'Branch does not have required protected branch rules',
-    ) ||
-      error.message.includes('Pull request is in clean status'))
+    AUTO_MERGE_NOT_AVAILABLE_MESSAGES.some((message) =>
+      error.message.includes(message),
+    )
   );
 }

@@ -22,6 +22,48 @@ vi.setConfig({ testTimeout: 20_000 });
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Github computes whether a pull request can be merged in the background, after it is created. Until then the merge state is UNKNOWN.
+// Reading the merge state also starts the computation.
+async function waitForMergeState(octokit: Octokit, pr: number) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const { repository } = await octokit.graphql<{
+      repository: { pullRequest: { mergeStateStatus: string } };
+    }>(
+      `query MergeStateStatus($owner: String!, $repo: String!, $pr: Int!) {
+        repository(owner: $owner, name: $repo) {
+          pullRequest(number: $pr) {
+            mergeStateStatus
+          }
+        }
+      }`,
+      { owner: TEST_REPO_OWNER, repo: TEST_REPO_NAME, pr },
+    );
+
+    const { mergeStateStatus } = repository.pullRequest;
+    if (mergeStateStatus !== 'UNKNOWN') {
+      return mergeStateStatus;
+    }
+    await sleep(500);
+  }
+
+  throw new Error(`Github did not compute the merge state of #${pr}`);
+}
+
+async function getEnableAutoMergeError(
+  options: ValidConfigOptions,
+  pr: number,
+) {
+  try {
+    await enablePullRequestAutoMerge(
+      { ...options, autoMergeMethod: 'merge' },
+      pr,
+    );
+  } catch (error) {
+    const err = error as BackportError;
+    return { code: err.errorContext.code, message: err.message };
+  }
+}
+
 function resetReference(octokit: Octokit) {
   return octokit.rest.git.updateRef({
     owner: TEST_REPO_OWNER,
@@ -265,28 +307,30 @@ describe('enablePullRequestAutoMerge', () => {
       await resetReference(octokit);
     });
 
-    it.skip('should not be possible to enable auto-merge', async () => {
-      let errorCode: string | undefined;
-      let errorMessage: string | undefined;
-      try {
-        await enablePullRequestAutoMerge(
-          { ...options, autoMergeMethod: 'merge' },
-          pr,
-        );
-      } catch (error) {
-        const err = error as BackportError;
-        errorCode = err.errorContext.code;
-        errorMessage = err.message;
-      }
+    // Runs first, before anything reads the pull request: backport enables auto-merge right after it creates the pull request.
+    // Until Github has computed the merge state it answers that the branch has no protection rules, after that that the pull request can be merged.
+    it('should not be possible to enable auto-merge right after the pull request is created', async () => {
+      const error = await getEnableAutoMergeError(options, pr);
 
-      expect(errorMessage).toMatchInlineSnapshot(
-        `"Pull request Pull request is in clean status"`,
+      expect(error?.message).toMatch(
+        /^\[GraphQL\] Pull request (Protected branch rules not configured for this branch|Pull request is in clean status)$/,
       );
-      expect(errorCode).toBe('auto-merge-not-available-exception');
+      expect(error?.code).toBe('auto-merge-not-available-exception');
+    });
+
+    it('should not be possible to enable auto-merge when the pull request can be merged', async () => {
+      expect(await waitForMergeState(octokit, pr)).toBe('CLEAN');
+
+      const error = await getEnableAutoMergeError(options, pr);
+
+      expect(error?.message).toMatchInlineSnapshot(
+        `"[GraphQL] Pull request Pull request is in clean status"`,
+      );
+      expect(error?.code).toBe('auto-merge-not-available-exception');
     });
   });
 
-  describe('when createing a PR against "status-checks-required-branch"', () => {
+  describe('when creating a PR against "status-checks-required-branch"', () => {
     let pr: number;
     let branchName: string;
     let octokit: Octokit;
@@ -322,32 +366,24 @@ describe('enablePullRequestAutoMerge', () => {
       await resetReference(octokit);
     });
 
-    it.skip('should not be possible to enable auto-merge', async () => {
-      let errorCode: string | undefined;
-      let errorMessage: string | undefined;
+    // The branch requires status checks, but none are configured, so the pull request can be merged right away.
+    // Right after the pull request is created Github still accepts auto-merge, and then merges the pull request into the branch.
+    // So the test waits until Github has computed the merge state.
+    it('should not be possible to enable auto-merge when the pull request can be merged', async () => {
+      expect(await waitForMergeState(octokit, pr)).toBe('CLEAN');
 
-      try {
-        await enablePullRequestAutoMerge(
-          { ...options, autoMergeMethod: 'merge' },
-          pr,
-        );
-      } catch (error) {
-        const err = error as BackportError;
-        errorCode = err.errorContext.code;
-        errorMessage = err.message;
-      }
+      const error = await getEnableAutoMergeError(options, pr);
+
+      expect(error?.message).toMatchInlineSnapshot(
+        `"[GraphQL] Pull request Pull request is in clean status"`,
+      );
+      expect(error?.code).toBe('auto-merge-not-available-exception');
 
       const autoMergeMethod = await fetchPullRequestAutoMergeMethod(
         options,
         pr,
       );
-
       expect(autoMergeMethod).toBe(undefined);
-
-      expect(errorMessage).toMatchInlineSnapshot(
-        `"Pull request Pull request is in clean status"`,
-      );
-      expect(errorCode).toBe('auto-merge-not-available-exception');
     });
   });
 });
