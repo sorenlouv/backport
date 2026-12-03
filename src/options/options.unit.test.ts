@@ -5,14 +5,17 @@ import type {
   RepoOwnerAndNameQuery,
 } from '../graphql/generated/graphql.js';
 import * as git from '../lib/git/index.js';
-import * as logger from '../lib/logger.js';
+import {
+  redactGithubToken,
+  setGithubToken,
+} from '../lib/redact-github-token.js';
 import { mockConfigFiles } from '../test/helpers/mock-config-files.js';
 import {
   cleanupFetchMock,
   mockGraphqlRequest,
   setupFetchMock,
 } from '../test/helpers/mock-fetch.js';
-import type { ConfigFileOptions } from './config-options.js';
+import type { ConfigFileOptions } from './option-schema.js';
 import { getOptions } from './options.js';
 
 const defaultConfigs = {
@@ -27,6 +30,7 @@ const defaultConfigs = {
 
 describe('getOptions', () => {
   afterEach(() => {
+    setGithubToken(undefined);
     vi.clearAllMocks();
     cleanupFetchMock();
   });
@@ -71,6 +75,19 @@ describe('getOptions', () => {
       await expect(() =>
         getOptions({ optionsFromCliArgs: {}, optionsFromModule: {} }),
       ).rejects.toThrow('Please specify a target branch: "--branch 6.1".');
+    });
+
+    it('names the invalid option in the error message', async () => {
+      mockProjectConfig({
+        maxCount: 'ten' as unknown as number,
+        targetPRLabels: 'backport' as unknown as string[],
+      });
+
+      await expect(() =>
+        getOptions({ optionsFromCliArgs: {}, optionsFromModule: {} }),
+      ).rejects.toThrow(
+        '"maxCount": Invalid input: expected number, received string\n"targetPRLabels": Invalid input: expected array, received string',
+      );
     });
 
     it('when `ls` is true, should NOT throw even if target branches are empty', async () => {
@@ -186,11 +203,13 @@ describe('getOptions', () => {
     expect(options.autoFixConflicts).toBe(myFn);
   });
 
-  it('should call setGithubToken', async () => {
+  it('should redact the github token from now on', async () => {
     mockGithubConfigOptions({});
+    expect(redactGithubToken('my token is abc')).toBe('my token is abc');
+
     await getOptions({ optionsFromCliArgs: {}, optionsFromModule: {} });
 
-    expect(logger.setGithubToken).toHaveBeenCalledTimes(1);
+    expect(redactGithubToken('my token is abc')).toBe('my token is <REDACTED>');
   });
 
   it('should return options', async () => {

@@ -37,10 +37,11 @@ function getSuggestedTargetBranches(
   targetPullRequestStates: TargetPullRequest[],
   branchLabelMapping?: ValidConfigOptions['branchLabelMapping'],
 ) {
+  // closed pull requests are left out by `getPullRequestStates`, so their branches show up as `NOT_CREATED`
   const missingPrs = getPullRequestStates({
     sourceCommit,
     branchLabelMapping,
-  }).filter((pr) => pr.state === 'NOT_CREATED' || pr.state === 'CLOSED');
+  }).filter((pr) => pr.state === 'NOT_CREATED');
 
   const mergedPrs = targetPullRequestStates.filter(
     (pr) => pr.state === 'MERGED',

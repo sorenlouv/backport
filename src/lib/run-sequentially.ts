@@ -30,6 +30,23 @@ export type BackportResponse = {
   results: Result[];
 };
 
+export function toErrorResult(
+  error: unknown,
+  targetBranch?: string,
+): ErrorResult {
+  const isBackportError = error instanceof BackportError;
+  return {
+    status: 'error',
+    // omitted when the run failed before a target branch was being processed
+    ...(targetBranch !== undefined && { targetBranch }),
+    errorMessage: error instanceof Error ? error.message : String(error),
+    errorCode: isBackportError
+      ? error.errorContext.code
+      : 'unhandled-exception',
+    errorContext: isBackportError ? error.errorContext : undefined,
+  };
+}
+
 export async function runSequentially({
   options,
   commits,
@@ -59,24 +76,13 @@ export async function runSequentially({
         pullRequestNumber: number,
       });
     } catch (error) {
-      const isBackportError = error instanceof BackportError;
-      const errorMessage =
-        error instanceof Error ? error.message : String(error);
-      const errorCode: BackportErrorCode | 'unhandled-exception' =
-        isBackportError ? error.errorContext.code : 'unhandled-exception';
-      const errorContext = isBackportError ? error.errorContext : undefined;
-
-      results.push({
-        status: 'error',
-        targetBranch,
-        errorMessage,
-        errorCode,
-        errorContext,
-      });
+      const errorResult = toErrorResult(error, targetBranch);
+      const { errorCode, errorMessage } = errorResult;
+      results.push(errorResult);
 
       logger.error('runSequentially failed', error);
 
-      if (isBackportError) {
+      if (error instanceof BackportError) {
         if (errorCode !== 'invalid-branch-exception') {
           consoleLog(errorMessage);
         }

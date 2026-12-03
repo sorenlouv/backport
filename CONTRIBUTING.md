@@ -94,7 +94,7 @@ Tests are organized into four tiers:
 - **Unit tests** (`*.unit.test.ts`): Run with `npm test` (alias: `npm run test:unit`). These use mocked HTTP responses and don't require any credentials.
 - **Private tests** (`*.private.test.ts`): Run with `npm run test:private`. Make live **read-only** GitHub API calls against fixture repos under the `backport-org` organization. Require a `GITHUB_TOKEN` environment variable — any classic personal access token with public-repo read access works. Create a `.env` file in the repo root containing `GITHUB_TOKEN="ghp_..."`.
 - **Mutation tests** (`*.mutation.test.ts`): Run with `npm run test:mutation`. Make live GitHub API calls that **write** to fixture repos under `backport-org`. Require a `GITHUB_TOKEN` with write access — maintainer-only.
-- **Integration tests** (`*.integration.test.ts`): Run with `npm run test:integration`. Pack the npm tarball and install it to verify the published artifact. No credentials required.
+- **Integration tests** (`*.integration.test.ts`): Run with `npm run test:integration`. Run real subprocesses without network access: git commands against local sandbox repos, and packing + installing the npm tarball to verify the published artifact. No credentials required.
 
 To run a single file in a non-unit tier, use that tier's script:
 

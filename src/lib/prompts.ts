@@ -2,7 +2,7 @@ import { checkbox, select, confirm } from '@inquirer/prompts';
 import chalk from 'chalk';
 import { repeat, isEmpty } from 'lodash-es';
 import terminalLink from 'terminal-link';
-import type { TargetBranchChoice } from '../options/config-options.js';
+import type { TargetBranchChoice } from '../options/option-schema.js';
 import {
   stripPullNumber,
   getFirstLine,

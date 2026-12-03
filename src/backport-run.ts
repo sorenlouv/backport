@@ -2,7 +2,6 @@
 import { ExitPromptError } from '@inquirer/core';
 import chalk from 'chalk';
 import type { BackportErrorCode } from './lib/backport-error.js';
-import { BackportError } from './lib/backport-error.js';
 import { getLogfilePath } from './lib/env.js';
 import { getCommits } from './lib/get-commits.js';
 import { getTargetBranches } from './lib/get-target-branches.js';
@@ -10,8 +9,8 @@ import { createStatusComment } from './lib/github/v3/create-status-comment.js';
 import { consoleLog, initLogger } from './lib/logger.js';
 import { ora } from './lib/ora.js';
 import { registerHandlebarsHelpers } from './lib/register-handlebars-helpers.js';
-import type { BackportResponse, ErrorResult } from './lib/run-sequentially.js';
-import { runSequentially } from './lib/run-sequentially.js';
+import type { BackportResponse } from './lib/run-sequentially.js';
+import { runSequentially, toErrorResult } from './lib/run-sequentially.js';
 import { setupRepo } from './lib/setup-repo.js';
 import type { Commit } from './lib/sourceCommit/parse-source-commit.js';
 import type { OptionsFromCliArgs } from './options/cli-args.js';
@@ -19,7 +18,7 @@ import {
   getRuntimeArguments,
   getOptionsFromCliArgs,
 } from './options/cli-args.js';
-import type { ConfigFileOptions } from './options/config-options.js';
+import type { ConfigFileOptions } from './options/option-schema.js';
 import type { ValidConfigOptions } from './options/options.js';
 import { getActiveOptionsFormatted, getOptions } from './options/options.js';
 
@@ -137,18 +136,6 @@ export async function backportRun({
 
     return backportResponse;
   }
-}
-
-function toErrorResult(error: Error): ErrorResult {
-  const isBackportError = error instanceof BackportError;
-  return {
-    status: 'error',
-    errorMessage: error.message,
-    errorCode: isBackportError
-      ? error.errorContext.code
-      : 'unhandled-exception',
-    errorContext: isBackportError ? error.errorContext : undefined,
-  };
 }
 
 function outputError({

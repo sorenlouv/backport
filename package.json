@@ -56,8 +56,7 @@
   },
   "files": [
     "bin",
-    "dist",
-    "package-lock.json"
+    "dist"
   ],
   "author": "Søren Louv-Jansen",
   "homepage": "https://github.com/sorenlouv/backport/blob/main/README.md",
@@ -76,7 +75,6 @@
     "@inquirer/prompts": "8.7.3",
     "@octokit/rest": "^22.0.1",
     "chalk": "^6.0.1",
-    "dotenv": "^18.0.6",
     "find-up": "^8.0.0",
     "graphql": "^16.14.2",
     "handlebars": "^4.7.10",
@@ -103,8 +101,8 @@
     "@types/node": "^26.6.4",
     "@types/yargs": "^17.0.35",
     "@types/yargs-parser": "^21.0.3",
+    "dotenv": "^18.0.6",
     "graphql-config": "^5.1.8",
-    "graphql-request": "^7.4.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
     "oxfmt": "^0.81.0",

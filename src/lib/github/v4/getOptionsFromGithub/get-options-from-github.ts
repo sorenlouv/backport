@@ -1,6 +1,6 @@
 import type { GithubConfigOptionsQuery } from '../../../../graphql/generated/graphql.js';
 import { graphql } from '../../../../graphql/generated/index.js';
-import type { ConfigFileOptions } from '../../../../options/config-options.js';
+import type { ConfigFileOptions } from '../../../../options/option-schema.js';
 import { BackportError } from '../../../backport-error.js';
 import {
   getLocalConfigFileCommitDate,

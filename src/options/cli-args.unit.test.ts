@@ -213,10 +213,20 @@ describe('getOptionsFromCliArgs', () => {
       expect(res.noVerify).toBe(true);
     });
 
-    it('should be enabled by `verify`', () => {
-      const argv = ['--verify'];
-      const res = getOptionsFromCliArgs(argv);
+    it('should be disabled by `--verify`', () => {
+      const res = getOptionsFromCliArgs(['--verify']);
+      expect(res.noVerify).toBe(false);
+    });
+
+    it('should be enabled by `--verify false`', () => {
+      const res = getOptionsFromCliArgs(['--verify', 'false']);
       expect(res.noVerify).toBe(true);
+    });
+
+    it('should not allow both `--verify` and `--no-verify`', () => {
+      expect(() => getOptionsFromCliArgs(['--verify', '--no-verify'])).toThrow(
+        'Arguments verify and noVerify are mutually exclusive',
+      );
     });
   });
 
@@ -285,6 +295,12 @@ describe('getOptionsFromCliArgs', () => {
   });
 
   describe('since and until', () => {
+    it('throws a descriptive error for an invalid date', () => {
+      expect(() => getOptionsFromCliArgs(['--since', 'last tuesday'])).toThrow(
+        'Invalid date for --since: "last tuesday"',
+      );
+    });
+
     it('should always be UTC time (configured globally in vitest.config.ts)', () => {
       expect(new Date().getTimezoneOffset()).toBe(0);
     });

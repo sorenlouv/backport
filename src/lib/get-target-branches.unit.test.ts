@@ -1,4 +1,4 @@
-import type { TargetBranchChoice } from '../options/config-options.js';
+import type { TargetBranchChoice } from '../options/option-schema.js';
 import type { ValidConfigOptions } from '../options/options.js';
 import type { SpyHelper } from '../types/spy-helper.js';
 import {

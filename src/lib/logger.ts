@@ -1,5 +1,10 @@
 import winston, { format } from 'winston';
 import { getLogfilePath } from './env.js';
+import {
+  githubTokenReplacer,
+  redactGithubToken,
+  setGithubToken,
+} from './redact-github-token.js';
 
 export let logger = winston.createLogger({
   transports: [
@@ -8,7 +13,6 @@ export let logger = winston.createLogger({
   ],
 });
 
-let _githubToken: string | undefined;
 let _interactive: boolean;
 
 export function initLogger({
@@ -20,7 +24,9 @@ export function initLogger({
   githubToken?: string;
   logFilePath?: string;
 }) {
-  _githubToken = githubToken;
+  if (githubToken) {
+    setGithubToken(githubToken);
+  }
   _interactive = interactive;
 
   logger = winston.createLogger({
@@ -61,23 +67,6 @@ export function consoleLog(message: string) {
   if (_interactive) {
     console.log(redactGithubToken(message));
   }
-}
-
-export function setGithubToken(githubToken: string) {
-  _githubToken = githubToken;
-}
-
-export function redactGithubToken(str: string) {
-  // `redactGithubToken` might be called before github token is set
-  if (_githubToken) {
-    return str.replaceAll(_githubToken, '<REDACTED>');
-  }
-
-  return str;
-}
-
-export function githubTokenReplacer(key: string, value: unknown) {
-  return typeof value === 'string' ? redactGithubToken(value) : value;
 }
 
 export type LogLevel = 'error' | 'warn' | 'info' | 'verbose' | 'debug';

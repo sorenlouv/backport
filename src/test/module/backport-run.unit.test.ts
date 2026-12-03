@@ -162,6 +162,13 @@ describe('backportRun integration', () => {
       responseBody: {},
     });
 
+    // Mock the status comment on the source pull request (REST: POST /repos/.../issues/.../comments)
+    const statusCommentCalls = mockFetchResponse({
+      url: `${REST_URL}/repos/my-org/my-repo/issues/42/comments`,
+      method: 'POST',
+      responseBody: {},
+    });
+
     const res: BackportResponse = await backportRun({
       processArgs: [
         '--sha=abc123abc123abc123abc123abc123abc123abc1',
@@ -185,6 +192,12 @@ describe('backportRun integration', () => {
 
     // Verify PR was created with correct body
     expect(createPrCalls).toHaveLength(1);
+
+    // Verify the status comment was posted to the source pull request
+    expect(statusCommentCalls).toHaveLength(1);
+    expect(statusCommentCalls[0].body).toContain(
+      '## 💚 All backports created successfully',
+    );
 
     // Verify git commands were invoked (cherry-pick, push, etc.)
     // spawnPromise signature: (cmd, cmdArgs, cwd, isInteractive)

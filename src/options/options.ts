@@ -17,7 +17,7 @@ import { getGlobalConfigPath } from '../lib/env.js';
 import { getRepoOwnerAndNameFromGitRemotes } from '../lib/github/v4/get-repo-owner-and-name-from-git-remotes.js';
 import type { OptionsFromGithub } from '../lib/github/v4/getOptionsFromGithub/get-options-from-github.js';
 import { getOptionsFromGithub } from '../lib/github/v4/getOptionsFromGithub/get-options-from-github.js';
-import { setGithubToken } from '../lib/logger.js';
+import { setGithubToken } from '../lib/redact-github-token.js';
 import type { OptionsFromCliArgs } from './cli-args.js';
 import { getOptionsFromConfigFiles } from './config/config.js';
 import { normalizeDeprecatedOptions } from './config/read-config-file.js';
@@ -99,11 +99,19 @@ export async function getOptions({
     if (error instanceof ZodError) {
       throw new BackportError({
         code: 'config-error-exception',
-        message: error.issues.map((i) => i.message).join('\n'),
+        message: error.issues.map(formatZodIssue).join('\n'),
       });
     }
     throw error;
   }
+}
+
+// Prefix the message with the option name (e.g. `"maxCount": Invalid input: expected number, received string`).
+// Issues without a path (e.g. the missing target branch check) already have a self-contained message.
+function formatZodIssue(issue: ZodError['issues'][number]) {
+  return issue.path.length > 0
+    ? `"${issue.path.join('.')}": ${issue.message}`
+    : issue.message;
 }
 
 /**

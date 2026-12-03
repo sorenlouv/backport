@@ -24,7 +24,10 @@ async function main() {
     process.exit(1);
   }
 
-  const { data, errors } = await response.json();
+  const { data, errors } = (await response.json()) as {
+    data?: any;
+    errors?: unknown[];
+  };
 
   if (errors?.length) {
     console.error('GraphQL errors:', errors);

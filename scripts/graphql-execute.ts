@@ -127,7 +127,7 @@ async function main() {
     body: JSON.stringify({ query, variables }),
   });
 
-  const result = await response.json();
+  const result = (await response.json()) as { errors?: unknown[] };
 
   if (!response.ok) {
     console.error(`HTTP ${response.status}: ${response.statusText}`);

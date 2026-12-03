@@ -8,9 +8,9 @@ const NON_UNIT_TEST_FILE_PATTERN =
   /\.(private|mutation|integration)\.test\.ts$/;
 
 // Files allowed to reference external repos.
-// `git.private.test.ts` only uses external repo names as offline remote-URL
+// `git.integration.test.ts` only uses external repo names as offline remote-URL
 // fixtures (parsing `git remote` output) and never hits the network.
-const ALLOWLIST = new Set(['lib/git/git.private.test.ts']);
+const ALLOWLIST = new Set(['lib/git/git.integration.test.ts']);
 
 const EXTERNAL_REPO_PATTERN = /elastic/;
 

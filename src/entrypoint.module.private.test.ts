@@ -10,8 +10,6 @@ vi.setConfig({ testTimeout: 10_000 });
 const githubToken = getDevGithubToken();
 const sandboxPath = getSandboxPath({ filename: import.meta.filename });
 
-vi.unmock('del');
-vi.unmock('make-dir');
 vi.unmock('find-up');
 
 describe('entrypoint.module', () => {

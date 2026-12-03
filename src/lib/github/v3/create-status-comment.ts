@@ -1,6 +1,7 @@
 import type { ValidConfigOptions } from '../../../options/options.js';
 import { getPackageVersion } from '../../../utils/package-version.js';
-import { logger, redactGithubToken } from '../../logger.js';
+import { logger } from '../../logger.js';
+import { redactGithubToken } from '../../redact-github-token.js';
 import type { BackportResponse } from '../../run-sequentially.js';
 import { getFirstLine } from '../commit-formatters.js';
 import { createOctokitClient, retryOctokitRequest } from './octokit-client.js';

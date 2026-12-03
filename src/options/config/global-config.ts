@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import { BackportError } from '../../lib/backport-error.js';
 import { getBackportDirPath, getGlobalConfigPath } from '../../lib/env.js';
 import { isErrnoError } from '../../utils/is-errno-error.js';
-import type { ConfigFileOptions } from '../config-options.js';
+import type { ConfigFileOptions } from '../option-schema.js';
 import { readConfigFile } from './read-config-file.js';
 
 export async function getGlobalConfig(

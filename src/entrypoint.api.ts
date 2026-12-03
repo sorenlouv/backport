@@ -8,7 +8,7 @@ import { fetchPullRequestsBySearchQuery } from './lib/github/v4/fetchCommits/fet
 import { getOptionsFromGithub as _getOptionsFromGithub } from './lib/github/v4/getOptionsFromGithub/get-options-from-github.js';
 import { initLogger } from './lib/logger.js';
 import type { Commit } from './lib/sourceCommit/parse-source-commit.js';
-import type { ConfigFileOptions } from './options/config-options.js';
+import type { ConfigFileOptions } from './options/option-schema.js';
 import type { ValidConfigOptions } from './options/options.js';
 import { excludeUndefined } from './utils/exclude-undefined.js';
 
@@ -16,7 +16,7 @@ import { excludeUndefined } from './utils/exclude-undefined.js';
 export type { ErrorResult, SuccessResult } from './lib/run-sequentially.js';
 export type { BackportResponse } from './backport-run.js';
 export type { Commit } from './lib/sourceCommit/parse-source-commit.js';
-export type { ConfigFileOptions } from './options/config-options.js';
+export type { ConfigFileOptions } from './options/option-schema.js';
 export { getTargetBranchFromLabel } from './lib/sourceCommit/get-pull-request-states.js';
 export { BackportError } from './lib/backport-error.js';
 export type { BackportErrorCode, ErrorContext } from './lib/backport-error.js';

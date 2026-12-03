@@ -172,7 +172,7 @@ function getPromise(
       proc.removeAllListeners('exit');
       proc.stdout.removeAllListeners('data');
       proc.stderr.removeAllListeners('data');
-      proc.removeAllListeners('errors');
+      proc.removeAllListeners('error');
     } else {
       proc.kill('SIGKILL');
     }

@@ -1,22 +1,12 @@
 import { defineConfig } from 'vitest/config';
-
-// ensure timezone is always in UTC
-process.env.TZ = 'UTC';
-process.env.NODE_ENV = 'test';
+import { sequentialTestConfig } from './vitest.config.base.js';
 
 export default defineConfig({
   test: {
-    globals: true,
-    environment: 'node',
+    ...sequentialTestConfig,
     // only include "mutation" tests that cannot run in parallel because they mutate shared state
     include: ['src/**/*.mutation.test.ts'],
     exclude: [],
-    retry: 1,
-    setupFiles: ['./src/test/setupFiles/automatic-mocks.ts'],
-    clearMocks: true,
-    snapshotSerializers: ['./src/test/setupFiles/snapshot-serializer-ansi.ts'],
-    pool: 'forks',
-    maxWorkers: 1,
     isolate: false,
   },
 });

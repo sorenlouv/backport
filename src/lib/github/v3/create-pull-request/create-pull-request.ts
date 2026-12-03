@@ -56,23 +56,29 @@ export async function createPullRequest({
       number: res.data.number,
     };
   } catch (error) {
-    // retrieve url for existing
-    try {
-      const existingPR = await fetchExistingPullRequest({
-        options,
-        prPayload,
-      });
+    // Github responds with "422 Validation Failed" if a pull request already exists for the backport branch.
+    // The branch was force-pushed above, so the existing pull request already contains the new commits.
+    const isValidationError =
+      error instanceof RequestError && error.status === 422;
 
-      if (existingPR) {
-        spinner.succeed('Updating existing pull request');
-        return {
-          url: String(existingPR.url),
-          number: existingPR.number,
-        };
+    if (isValidationError) {
+      try {
+        const existingPR = await fetchExistingPullRequest({
+          options,
+          prPayload,
+        });
+
+        if (existingPR) {
+          spinner.succeed('Updating existing pull request');
+          return {
+            url: String(existingPR.url),
+            number: existingPR.number,
+          };
+        }
+      } catch (error_) {
+        logger.error('Could not retrieve existing pull request', error_);
+        // swallow error
       }
-    } catch (error_) {
-      logger.error('Could not retrieve existing pull request', error_);
-      // swallow error
     }
 
     spinner.fail();
