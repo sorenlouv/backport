@@ -97,7 +97,8 @@ describe('getCommentBody', () => {
         ### Questions ?
         Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)
 
-        <!--- Backport version: 1.2.3-mocked -->"
+        <!--- Backport version: 1.2.3-mocked -->
+        <!--BACKPORT_STATUS {"version":1,"backportVersion":"1.2.3-mocked","sourcePullRequestNumber":55,"results":[{"status":"error","errorCode":"unhandled-exception"}]} BACKPORT_STATUS-->"
       `);
     });
 
@@ -152,7 +153,8 @@ describe('getCommentBody', () => {
         ### Questions ?
         Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)
 
-        <!--- Backport version: 1.2.3-mocked -->"
+        <!--- Backport version: 1.2.3-mocked -->
+        <!--BACKPORT_STATUS {"version":1,"backportVersion":"1.2.3-mocked","sourcePullRequestNumber":55,"results":[{"status":"success","targetBranch":"7.x","pullRequestNumber":55,"pullRequestUrl":"url-to-pr"},{"status":"success","targetBranch":"7.1","pullRequestNumber":66,"pullRequestUrl":"url-to-pr"}]} BACKPORT_STATUS-->"
       `);
     });
 
@@ -210,7 +212,8 @@ describe('getCommentBody', () => {
         ### Questions ?
         Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)
 
-        <!--- Backport version: 1.2.3-mocked -->"
+        <!--- Backport version: 1.2.3-mocked -->
+        <!--BACKPORT_STATUS {"version":1,"backportVersion":"1.2.3-mocked","sourcePullRequestNumber":55,"results":[{"status":"error","targetBranch":"7.x","errorCode":"unhandled-exception"},{"status":"error","targetBranch":"7.1","errorCode":"unhandled-exception"}]} BACKPORT_STATUS-->"
       `);
     });
 
@@ -271,7 +274,8 @@ describe('getCommentBody', () => {
         ### Questions ?
         Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)
 
-        <!--- Backport version: 1.2.3-mocked -->"
+        <!--- Backport version: 1.2.3-mocked -->
+        <!--BACKPORT_STATUS {"version":1,"backportVersion":"1.2.3-mocked","sourcePullRequestNumber":55,"results":[{"status":"success","targetBranch":"7.x","pullRequestNumber":55,"pullRequestUrl":"url-to-pr-55"},{"status":"error","targetBranch":"7.1","errorCode":"unhandled-exception"}]} BACKPORT_STATUS-->"
       `);
     });
 
@@ -437,7 +441,8 @@ describe('getCommentBody', () => {
         ### Questions ?
         Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)
 
-        <!--- Backport version: 1.2.3-mocked -->"
+        <!--- Backport version: 1.2.3-mocked -->
+        <!--BACKPORT_STATUS {"version":1,"backportVersion":"1.2.3-mocked","sourcePullRequestNumber":55,"results":[{"status":"success","targetBranch":"7.x","pullRequestNumber":55,"pullRequestUrl":"url-to-pr-55"},{"status":"error","targetBranch":"7.1","errorCode":"merge-conflict-exception","errorMessage":"Commit could not be cherrypicked due to conflicts in: readme.md"},{"status":"error","targetBranch":"7.2","errorCode":"merge-conflict-exception","errorMessage":"Commit could not be cherrypicked due to conflicts in: my-file.txt"}]} BACKPORT_STATUS-->"
       `);
     });
 
@@ -486,7 +491,8 @@ describe('getCommentBody', () => {
         ### Questions ?
         Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)
 
-        <!--- Backport version: 1.2.3-mocked -->"
+        <!--- Backport version: 1.2.3-mocked -->
+        <!--BACKPORT_STATUS {"version":1,"backportVersion":"1.2.3-mocked","sourcePullRequestNumber":55,"results":[{"status":"error","errorCode":"no-branches-exception","errorMessage":"There are no branches to backport to. Aborting."}]} BACKPORT_STATUS-->"
       `);
     });
 
@@ -552,7 +558,8 @@ describe('getCommentBody', () => {
         ### Questions ?
         Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)
 
-        <!--- Backport version: 1.2.3-mocked -->"
+        <!--- Backport version: 1.2.3-mocked -->
+        <!--BACKPORT_STATUS {"version":1,"backportVersion":"1.2.3-mocked","sourcePullRequestNumber":55,"results":[{"status":"error","targetBranch":"staging","errorCode":"abort-conflict-resolution-exception","errorMessage":"Conflict resolution was aborted by the user"}]} BACKPORT_STATUS-->"
       `);
     });
 
@@ -606,7 +613,8 @@ describe('getCommentBody', () => {
         ### Questions ?
         Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)
 
-        <!--- Backport version: 1.2.3-mocked -->"
+        <!--- Backport version: 1.2.3-mocked -->
+        <!--BACKPORT_STATUS {"version":1,"backportVersion":"1.2.3-mocked","sourcePullRequestNumber":55,"results":[{"status":"error","targetBranch":"main","errorCode":"branch-not-found-exception","errorMessage":"The branch \\"main\\" is invalid or doesn't exist"}]} BACKPORT_STATUS-->"
       `);
     });
 
@@ -660,7 +668,8 @@ describe('getCommentBody', () => {
         ### Questions ?
         Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)
 
-        <!--- Backport version: 1.2.3-mocked -->"
+        <!--- Backport version: 1.2.3-mocked -->
+        <!--BACKPORT_STATUS {"version":1,"backportVersion":"1.2.3-mocked","sourcePullRequestNumber":55,"results":[{"status":"error","targetBranch":"--foo","errorCode":"branch-not-found-exception","errorMessage":"The branch \\"--foo\\" is invalid or doesn't exist"}]} BACKPORT_STATUS-->"
       `);
     });
 
@@ -711,7 +720,8 @@ describe('getCommentBody', () => {
         ### Questions ?
         Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)
 
-        <!--- Backport version: 1.2.3-mocked -->"
+        <!--- Backport version: 1.2.3-mocked -->
+        <!--BACKPORT_STATUS {"version":1,"backportVersion":"1.2.3-mocked","sourcePullRequestNumber":55,"results":[{"status":"success","targetBranch":"7.x","pullRequestNumber":55,"pullRequestUrl":"url-to-pr"}]} BACKPORT_STATUS-->"
       `);
     });
 
@@ -730,7 +740,8 @@ describe('getCommentBody', () => {
         ### Questions ?
         Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)
 
-        <!--- Backport version: 1.2.3-mocked -->"
+        <!--- Backport version: 1.2.3-mocked -->
+        <!--BACKPORT_STATUS {"version":1,"backportVersion":"1.2.3-mocked","sourcePullRequestNumber":55,"results":[{"status":"success","targetBranch":"7.x","pullRequestNumber":55,"pullRequestUrl":"url-to-pr"}]} BACKPORT_STATUS-->"
       `);
     });
   });

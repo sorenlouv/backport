@@ -18,6 +18,8 @@ export type { BackportResponse } from './backport-run.js';
 export type { Commit } from './lib/sourceCommit/parse-source-commit.js';
 export type { ConfigFileOptions } from './options/option-schema.js';
 export { getTargetBranchFromLabel } from './lib/sourceCommit/get-pull-request-states.js';
+export { parseStatusComment } from './lib/github/v3/status-comment-data.js';
+export type { StatusCommentData } from './lib/github/v3/status-comment-data.js';
 export { BackportError } from './lib/backport-error.js';
 export type { BackportErrorCode, ErrorContext } from './lib/backport-error.js';
 export { getGlobalConfig } from './options/config/global-config.js';
