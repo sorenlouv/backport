@@ -31,7 +31,8 @@ const statusCommentDataSchema = z.object({
 export type StatusCommentData = z.infer<typeof statusCommentDataSchema>;
 
 // `BACKPORT_STATUS` and not `BACKPORT`: `<!--BACKPORT [...] BACKPORT-->` holds the commits in the description of a backport pull request
-const MARKER_PATTERN = /<!--BACKPORT_STATUS (.*?) BACKPORT_STATUS-->/s;
+const MARKER_START = '<!--BACKPORT_STATUS ';
+const MARKER_END = ' BACKPORT_STATUS-->';
 
 export function getStatusCommentMarker({
   backportVersion,
@@ -71,7 +72,7 @@ export function getStatusCommentMarker({
     .replaceAll('<', String.raw`\u003c`)
     .replaceAll('>', String.raw`\u003e`);
 
-  return `<!--BACKPORT_STATUS ${json} BACKPORT_STATUS-->`;
+  return `${MARKER_START}${json}${MARKER_END}`;
 }
 
 /**
@@ -83,10 +84,16 @@ export function getStatusCommentMarker({
 export function parseStatusComment(
   commentBody: string,
 ): StatusCommentData | undefined {
-  const json = MARKER_PATTERN.exec(commentBody)?.[1];
-  if (json === undefined) {
+  // `indexOf` and not a regular expression: the comment can be written by anyone, and its time must stay linear in its length
+  const start = commentBody.indexOf(MARKER_START);
+  if (start === -1) {
     return;
   }
+  const end = commentBody.indexOf(MARKER_END, start + MARKER_START.length);
+  if (end === -1) {
+    return;
+  }
+  const json = commentBody.slice(start + MARKER_START.length, end);
 
   try {
     const result = statusCommentDataSchema.safeParse(JSON.parse(json));

@@ -149,6 +149,14 @@ describe('parseStatusComment', () => {
     ).toBeUndefined();
   });
 
+  it('returns undefined when the data is not closed', () => {
+    expect(
+      parseStatusComment(
+        '<!--BACKPORT_STATUS a'.repeat(5000) + '{"version":1}',
+      ),
+    ).toBeUndefined();
+  });
+
   it('is not read as the commits of a backport pull request', () => {
     const body = getCommentBody({
       options,
