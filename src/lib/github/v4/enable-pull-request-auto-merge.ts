@@ -2,7 +2,7 @@ import type { PullRequestMergeMethod } from '../../../graphql/generated/graphql.
 import { graphql } from '../../../graphql/generated/index.js';
 import type { ValidConfigOptions } from '../../../options/options.js';
 import { BackportError } from '../../backport-error.js';
-import type { OperationResultWithMeta } from './client/graphql-client.js';
+import type { GitHubGraphQLError } from './client/graphql-client.js';
 import { graphqlRequest } from './client/graphql-client.js';
 import { fetchPullRequestId } from './fetch-pull-request-id.js';
 
@@ -51,10 +51,11 @@ export async function enablePullRequestAutoMerge(
     { githubToken, githubApiBaseUrlV4 },
     query,
     variables,
+    { isExpectedError: isAutoMergeNotAvailableError },
   );
 
   if (result.error) {
-    if (isMissingStatusChecksError(result)) {
+    if (result.error.graphQLErrors.some(isAutoMergeNotAvailableError)) {
       throw new BackportError({
         code: 'auto-merge-not-available-exception',
         message: result.error.message,
@@ -69,13 +70,15 @@ export async function enablePullRequestAutoMerge(
   return result.data?.enablePullRequestAutoMerge?.pullRequest?.number;
 }
 
-function isMissingStatusChecksError(result: OperationResultWithMeta<unknown>) {
-  return result.error?.graphQLErrors.some(
-    (e) =>
-      e.extensions.type === 'UNPROCESSABLE' &&
-      (e.message.includes(
-        'Branch does not have required protected branch rules',
-      ) ||
-        e.message.includes('Pull request is in clean status')),
+// Auto-merge cannot be enabled when there is nothing to wait for: the branch has no required status checks, or the pull request can already be merged.
+// The pull request is then merged right away (see `autoMergeNowOrLater`).
+function isAutoMergeNotAvailableError(error: GitHubGraphQLError) {
+  return (
+    // Github sends the type next to the message, not in `extensions`
+    error.originalError?.type === 'UNPROCESSABLE' &&
+    (error.message.includes(
+      'Branch does not have required protected branch rules',
+    ) ||
+      error.message.includes('Pull request is in clean status'))
   );
 }
