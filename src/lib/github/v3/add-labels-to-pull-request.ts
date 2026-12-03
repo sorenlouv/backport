@@ -1,4 +1,6 @@
 import { ora } from '../../../lib/ora.js';
+import type { BackportWarning } from '../../backport-warning.js';
+import { toWarning } from '../../backport-warning.js';
 import { logger } from '../../logger.js';
 import { createOctokitClient, retryOctokitRequest } from './octokit-client.js';
 
@@ -24,7 +26,7 @@ export async function addLabelsToPullRequest({
   // additional args
   pullNumber: number;
   labels: string[];
-}): Promise<void> {
+}): Promise<BackportWarning | undefined> {
   const text = `Adding labels: ${labels.join(', ')}`;
   logger.info(text);
   const spinner = ora(interactive, text).start();
@@ -50,5 +52,10 @@ export async function addLabelsToPullRequest({
   } catch (error) {
     spinner.fail();
     logger.error(`Could not add labels to PR ${pullNumber}`, error);
+    return toWarning(
+      'add-labels-failed',
+      `Could not add the labels ${labels.join(', ')} to #${pullNumber}`,
+      error,
+    );
   }
 }

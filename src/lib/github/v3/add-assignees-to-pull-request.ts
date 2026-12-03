@@ -1,4 +1,6 @@
 import { ora } from '../../../lib/ora.js';
+import type { BackportWarning } from '../../backport-warning.js';
+import { toWarning } from '../../backport-warning.js';
 import { logger } from '../../logger.js';
 import { createOctokitClient, retryOctokitRequest } from './octokit-client.js';
 
@@ -26,7 +28,7 @@ export async function addAssigneesToPullRequest({
 
   pullNumber: number;
   assignees: string[];
-}) {
+}): Promise<BackportWarning | undefined> {
   const text = autoAssign
     ? `Self-assigning to #${pullNumber}`
     : `Adding assignees to #${pullNumber}: ${assignees.join(', ')}`;
@@ -55,5 +57,10 @@ export async function addAssigneesToPullRequest({
     spinner.fail();
 
     logger.error(`Could not add assignees to PR ${pullNumber}`, error);
+    return toWarning(
+      'add-assignees-failed',
+      `Could not add the assignees ${assignees.join(', ')} to #${pullNumber}`,
+      error,
+    );
   }
 }
