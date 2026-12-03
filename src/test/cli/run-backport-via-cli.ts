@@ -107,7 +107,7 @@ function getPromise(
     // a hard limit, counted from when the process started (or the key was pressed)
     const timeout = setTimeout(() => {
       const formattedChunks = formatChunk(chunks);
-      const cmd = [tsxBinary, ...cmdArgs].join(' ');
+      const cmd = [tsxBinary, ...cmdArgs.map(redactToken)].join(' ');
       reject(
         new Error(
           waitForString
@@ -186,4 +186,9 @@ function getPromise(
       proc.kill('SIGKILL');
     }
   });
+}
+
+// keeps the token out of error messages
+function redactToken(arg: string) {
+  return arg.replace(/^(--(github|access)-token=).+$/, '$1<REDACTED>');
 }

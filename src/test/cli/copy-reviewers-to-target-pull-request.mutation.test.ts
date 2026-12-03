@@ -21,16 +21,20 @@ describe('backport-org/repo-with-reviewed-pull-requests', () => {
       repo: 'repo-with-reviewed-pull-requests',
     });
 
-    const { output } = await runBackportViaCli([
-      '--repo=backport-org/repo-with-reviewed-pull-requests',
-      '--copy-source-pr-reviewers',
-      '--copy-source-pr-labels',
-      '--pr=2',
-      '--branch=production',
-      '--no-fork',
-      `--github-token=${githubToken}`,
-      '--json',
-    ]);
+    // not a dry run: it clones, pushes and creates the pull request
+    const { output } = await runBackportViaCli(
+      [
+        '--repo=backport-org/repo-with-reviewed-pull-requests',
+        '--copy-source-pr-reviewers',
+        '--copy-source-pr-labels',
+        '--pr=2',
+        '--branch=production',
+        '--no-fork',
+        `--github-token=${githubToken}`,
+        '--json',
+      ],
+      { timeoutSeconds: 45 },
+    );
 
     const { results } = JSON.parse(output) as BackportResponse;
     const { pullRequestNumber } = getSuccessResult(results[0]);
