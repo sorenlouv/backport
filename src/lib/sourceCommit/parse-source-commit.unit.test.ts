@@ -1,5 +1,4 @@
 import type { PullRequestState } from '../../graphql/generated/graphql.js';
-import type { ValidConfigOptions } from '../../options/options.js';
 import { getMockSourceCommit } from '../../test/mocks/get-mock-source-commit.js';
 import type { Commit } from './parse-source-commit.js';
 import { parseSourceCommit } from './parse-source-commit.js';
@@ -14,7 +13,7 @@ describe('parseSourceCommit', () => {
 
       const commit = parseSourceCommit({
         sourceCommit: mockSourceCommit,
-        options: {} as unknown as ValidConfigOptions,
+        options: { sourceBranch: 'main' },
       });
 
       expect(commit.sourcePullRequest?.number).toBe(55);
@@ -30,7 +29,7 @@ describe('parseSourceCommit', () => {
 
       const commit = parseSourceCommit({
         sourceCommit: mockSourceCommit,
-        options: {} as unknown as ValidConfigOptions,
+        options: { sourceBranch: 'main' },
       });
 
       expect(commit.sourceBranch).toBe('a sourcebranch');
@@ -89,7 +88,8 @@ describe('parseSourceCommit', () => {
         sourceCommit: mockSourceCommit,
         options: {
           branchLabelMapping,
-        } as unknown as ValidConfigOptions,
+          sourceBranch: 'main',
+        },
       });
 
       expect(commit.suggestedTargetBranches).toEqual(['6.1']);
@@ -179,7 +179,8 @@ describe('parseSourceCommit', () => {
         sourceCommit: mockSourceCommit,
         options: {
           branchLabelMapping: latestBranchLabelMapping,
-        } as unknown as ValidConfigOptions,
+          sourceBranch: 'main',
+        },
       });
 
       expect(commit.suggestedTargetBranches).toEqual(['6.1']);
@@ -255,7 +256,7 @@ describe('parseSourceCommit', () => {
 
     const commit = parseSourceCommit({
       sourceCommit: mockSourceCommit,
-      options: { branchLabelMapping } as unknown as ValidConfigOptions,
+      options: { branchLabelMapping, sourceBranch: 'main' },
     });
 
     const expectedCommit: Commit = {

@@ -1,4 +1,3 @@
-import type { ValidConfigOptions } from '../../../options/options.js';
 import { getDevGithubToken } from '../../../test/helpers/get-dev-github-token.js';
 import { fetchAuthorId } from './fetch-author-id.js';
 
@@ -10,7 +9,7 @@ describe('fetchAuthorId', () => {
       const options = {
         githubToken,
         author: null,
-      } as ValidConfigOptions;
+      };
 
       expect(await fetchAuthorId(options)).toEqual(null);
     });
@@ -21,7 +20,7 @@ describe('fetchAuthorId', () => {
       const options = {
         githubToken,
         author: 'sorenlouv',
-      } as ValidConfigOptions;
+      };
 
       expect(await fetchAuthorId(options)).toEqual('MDQ6VXNlcjIwOTk2Ng==');
     });

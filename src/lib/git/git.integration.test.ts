@@ -1,7 +1,6 @@
 import fs, { access } from 'node:fs/promises';
 import path from 'node:path';
-import type { Commit } from '../../entrypoint.api.js';
-import type { ValidConfigOptions } from '../../options/options.js';
+import { createCommit, createOptions } from '../../test/factories.js';
 import {
   createAndCommitFile,
   createAndStageFile,
@@ -62,7 +61,7 @@ describe('git (local repositories)', () => {
 
     it('should contain the first commit', async () => {
       const isFirstCommitInBranch = await getIsCommitInBranch(
-        { workdir: cwd } as ValidConfigOptions,
+        createOptions({ workdir: cwd }),
         firstSha,
       );
 
@@ -71,7 +70,7 @@ describe('git (local repositories)', () => {
 
     it('should not contain the second commit', async () => {
       const isSecondCommitInBranch = await getIsCommitInBranch(
-        { workdir: cwd } as ValidConfigOptions,
+        createOptions({ workdir: cwd }),
         secondSha,
       );
 
@@ -80,7 +79,7 @@ describe('git (local repositories)', () => {
 
     it('should not contain a random commit', async () => {
       const isSecondCommitInBranch = await getIsCommitInBranch(
-        { workdir: cwd } as ValidConfigOptions,
+        createOptions({ workdir: cwd }),
         'abcdefg',
       );
 
@@ -95,11 +94,11 @@ describe('git (local repositories)', () => {
     });
 
     it('should handle when deleting a remote that does not exist', async () => {
-      const options = {
+      const options = createOptions({
         repoName: 'kibana',
         repoOwner: 'elastic',
         workdir: cwd,
-      } as ValidConfigOptions;
+      });
 
       await resetSandbox(cwd);
       await gitInit(cwd);
@@ -163,7 +162,7 @@ describe('git (local repositories)', () => {
       const shortSha = getShortSha(firstSha);
       await expect(() =>
         cherrypick({
-          options: { workdir: cwd } as ValidConfigOptions,
+          options: createOptions({ cherryPickRef: false, workdir: cwd }),
           sha: firstSha,
           commitAuthor: { name: 'Soren L', email: 'soren@mail.dk' },
         }),
@@ -174,10 +173,10 @@ describe('git (local repositories)', () => {
 
     it('should cherrypick commit cleanly', async () => {
       const res = await cherrypick({
-        options: {
+        options: createOptions({
           cherryPickRef: false,
           workdir: cwd,
-        } as ValidConfigOptions,
+        }),
         sha: secondSha,
         commitAuthor,
       });
@@ -193,10 +192,10 @@ describe('git (local repositories)', () => {
 
     it('should cherrypick commit cleanly and append "(cherry picked from commit...)"', async () => {
       const res = await cherrypick({
-        options: {
+        options: createOptions({
           cherryPickRef: true,
           workdir: cwd,
-        } as ValidConfigOptions,
+        }),
         sha: secondSha,
         commitAuthor,
       });
@@ -215,7 +214,7 @@ describe('git (local repositories)', () => {
 
     it('should cherrypick commit with conflicts', async () => {
       const res = await cherrypick({
-        options: { workdir: cwd } as ValidConfigOptions,
+        options: createOptions({ cherryPickRef: false, workdir: cwd }),
         sha: fourthSha,
         commitAuthor,
       });
@@ -241,8 +240,8 @@ describe('git (local repositories)', () => {
     });
 
     it('should return without error if user already committed manually (and there therefore is nothing to commit)', async () => {
-      const options = { workdir: cwd } as ValidConfigOptions;
-      const commit = { sourceCommit: { message: 'my message' } } as Commit;
+      const options = createOptions({ noVerify: false, workdir: cwd });
+      const commit = createCommit({ sourceCommit: { message: 'my message' } });
       await gitInit(cwd);
       await createAndCommitFile({
         content: 'foo',
@@ -257,10 +256,10 @@ describe('git (local repositories)', () => {
     });
 
     it('should return without error if user aborts the cherrypick process', async () => {
-      const options = { workdir: cwd } as ValidConfigOptions;
-      const commit = {
+      const options = createOptions({ noVerify: false, workdir: cwd });
+      const commit = createCommit({
         sourceCommit: { message: 'my fallback commit message' },
-      } as Commit;
+      });
 
       await gitInit(cwd);
       await createAndStageFile({
@@ -427,23 +426,23 @@ describe('git (local repositories)', () => {
     });
 
     it('returns local source repo, when one remote matches', async () => {
-      const options = {
+      const options = createOptions({
         repoName: 'kibana',
         repoOwner: 'elastic',
         cwd,
         githubApiBaseUrlV4: 'http://localhost/graphql', // required to mock the response
-      } as ValidConfigOptions;
+      });
 
       expect(await getLocalSourceRepoPath(options)).toBe(cwd);
     });
 
     it('returns undefined when no remotes match', async () => {
-      const options = {
+      const options = createOptions({
         repoName: 'kibana',
         repoOwner: 'not-a-match',
         cwd,
         githubApiBaseUrlV4: 'http://localhost/graphql', // required to mock the response
-      } as ValidConfigOptions;
+      });
 
       expect(await getLocalSourceRepoPath(options)).toBe(undefined);
     });

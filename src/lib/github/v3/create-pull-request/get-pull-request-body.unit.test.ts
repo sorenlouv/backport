@@ -1,6 +1,5 @@
 import Handlebars from 'handlebars';
-import type { Commit } from '../../../../entrypoint.api.js';
-import type { ValidConfigOptions } from '../../../../options/options.js';
+import { createCommit, createOptions } from '../../../../test/factories.js';
 import {
   getPullRequestBody,
   MAX_PULL_REQUEST_BODY_LENGTH,
@@ -11,8 +10,9 @@ const TRUNCATION_NOTE_LENGTH =
     .length;
 
 const commits = [
-  {
+  createCommit({
     sourcePullRequest: {
+      number: 55,
       url: 'https://github.com/backport-org/different-merge-strategies/pull/55',
     },
     sourceCommit: {
@@ -20,9 +20,10 @@ const commits = [
       message: 'My commit message (#55)',
     },
     sourceBranch: 'main',
-  },
-  {
+  }),
+  createCommit({
     sourcePullRequest: {
+      number: 56,
       url: 'https://github.com/backport-org/different-merge-strategies/pull/56',
     },
     sourceCommit: {
@@ -30,16 +31,16 @@ const commits = [
       message: 'Another commit message (#56)',
     },
     sourceBranch: 'main',
-  },
-] as Commit[];
+  }),
+];
 
 describe('getPullRequestBody', () => {
   describe('template variables should be replaced', () => {
     describe('{{defaultPrDescription}}', () => {
       it('replaces {{defaultPrDescription}}', () => {
-        const options = {
+        const options = createOptions({
           prDescription: '{{defaultPrDescription}}\n\ntext to append',
-        } as ValidConfigOptions;
+        });
 
         expect(getPullRequestBody({ options, commits, targetBranch: '7.x' }))
           .toMatchInlineSnapshot(`
@@ -59,9 +60,9 @@ describe('getPullRequestBody', () => {
       });
 
       it('replaces {defaultPrDescription} for legacy reasons', () => {
-        const options = {
+        const options = createOptions({
           prDescription: '{defaultPrDescription}\n\ntext to append',
-        } as ValidConfigOptions;
+        });
 
         expect(getPullRequestBody({ options, commits, targetBranch: '7.x' }))
           .toMatchInlineSnapshot(`
@@ -83,32 +84,32 @@ describe('getPullRequestBody', () => {
 
     describe('{{commitsStringified}}', () => {
       it('replaces {{commitsStringified}} with a stringifid JSON', () => {
-        const options = {
+        const options = createOptions({
           prDescription: 'Just output the commits: {{commitsStringified}}',
-        } as ValidConfigOptions;
+        });
 
         expect(
           getPullRequestBody({ options, commits, targetBranch: '7.x' }),
         ).toMatchInlineSnapshot(
-          `"Just output the commits: [{"sourcePullRequest":{"url":"https://github.com/backport-org/different-merge-strategies/pull/55"},"sourceCommit":{"sha":"acbcdef","message":"My commit message (#55)"},"sourceBranch":"main"},{"sourcePullRequest":{"url":"https://github.com/backport-org/different-merge-strategies/pull/56"},"sourceCommit":{"sha":"hijklmn","message":"Another commit message (#56)"},"sourceBranch":"main"}]"`,
+          `"Just output the commits: [{"author":{"name":"Test User","email":"test@example.com"},"sourceCommit":{"committedDate":"2021-01-01T00:00:00Z","message":"My commit message (#55)","sha":"acbcdef"},"sourcePullRequest":{"number":55,"title":"My pull request","url":"https://github.com/backport-org/different-merge-strategies/pull/55","labels":[]},"sourceBranch":"main","suggestedTargetBranches":[],"targetPullRequestStates":[]},{"author":{"name":"Test User","email":"test@example.com"},"sourceCommit":{"committedDate":"2021-01-01T00:00:00Z","message":"Another commit message (#56)","sha":"hijklmn"},"sourcePullRequest":{"number":56,"title":"My pull request","url":"https://github.com/backport-org/different-merge-strategies/pull/56","labels":[]},"sourceBranch":"main","suggestedTargetBranches":[],"targetPullRequestStates":[]}]"`,
         );
       });
 
       it('replaces {commits} for legacy reasons', () => {
-        const options = {
+        const options = createOptions({
           prDescription: 'Just output the commits: {commits}',
-        } as ValidConfigOptions;
+        });
 
         expect(
           getPullRequestBody({ options, commits, targetBranch: '7.x' }),
         ).toMatchInlineSnapshot(
-          `"Just output the commits: [{"sourcePullRequest":{"url":"https://github.com/backport-org/different-merge-strategies/pull/55"},"sourceCommit":{"sha":"acbcdef","message":"My commit message (#55)"},"sourceBranch":"main"},{"sourcePullRequest":{"url":"https://github.com/backport-org/different-merge-strategies/pull/56"},"sourceCommit":{"sha":"hijklmn","message":"Another commit message (#56)"},"sourceBranch":"main"}]"`,
+          `"Just output the commits: [{"author":{"name":"Test User","email":"test@example.com"},"sourceCommit":{"committedDate":"2021-01-01T00:00:00Z","message":"My commit message (#55)","sha":"acbcdef"},"sourcePullRequest":{"number":55,"title":"My pull request","url":"https://github.com/backport-org/different-merge-strategies/pull/55","labels":[]},"sourceBranch":"main","suggestedTargetBranches":[],"targetPullRequestStates":[]},{"author":{"name":"Test User","email":"test@example.com"},"sourceCommit":{"committedDate":"2021-01-01T00:00:00Z","message":"Another commit message (#56)","sha":"hijklmn"},"sourcePullRequest":{"number":56,"title":"My pull request","url":"https://github.com/backport-org/different-merge-strategies/pull/56","labels":[]},"sourceBranch":"main","suggestedTargetBranches":[],"targetPullRequestStates":[]}]"`,
         );
       });
 
       it('strips markdown comments', () => {
         const commits = [
-          {
+          createCommit({
             sourcePullRequest: {
               url: 'https://github.com/backport-org/different-merge-strategies/pull/55',
             },
@@ -118,12 +119,12 @@ describe('getPullRequestBody', () => {
                 'My commit message (#55) <!-- markdown-comment --> And then some more text',
             },
             sourceBranch: 'main',
-          },
-        ] as Commit[];
+          }),
+        ];
 
-        const options = {
+        const options = createOptions({
           prDescription: 'Just output the commits: {commits}',
-        } as ValidConfigOptions;
+        });
 
         const res = getPullRequestBody({
           options,
@@ -141,20 +142,20 @@ describe('getPullRequestBody', () => {
 
       it('handles curly brackets in commit messages without error', () => {
         const commits = [
-          {
+          createCommit({
             sourceCommit: {
               message:
                 "This is a commit message\nThis is a description with illegal brackets ```\r\nmetadata={{\r\n          extraActionsColor: 'text',\r\n        }}\r\n```",
               sha: 'mySha',
             },
             sourceBranch: 'main',
-          },
-        ] as Commit[];
+          }),
+        ];
 
-        const options = {
+        const options = createOptions({
           prDescription:
             '{defaultPrDescription}\n\n<!--BACKPORT {commits} BACKPORT-->',
-        } as ValidConfigOptions;
+        });
 
         expect(getPullRequestBody({ options, commits, targetBranch: '9.0' }))
           .toMatchInlineSnapshot(`
@@ -168,16 +169,16 @@ describe('getPullRequestBody', () => {
             ### Questions ?
             Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)
 
-            <!--BACKPORT [{"sourceCommit":{"message":"This is a commit message\\nThis is a description with illegal brackets \`\`\`\\r\\nmetadata={{\\r\\n          extraActionsColor: 'text',\\r\\n        }}\\r\\n\`\`\`","sha":"mySha"},"sourceBranch":"main"}] BACKPORT-->"
+            <!--BACKPORT [{"author":{"name":"Test User","email":"test@example.com"},"sourceCommit":{"committedDate":"2021-01-01T00:00:00Z","message":"This is a commit message\\nThis is a description with illegal brackets \`\`\`\\r\\nmetadata={{\\r\\n          extraActionsColor: 'text',\\r\\n        }}\\r\\n\`\`\`","sha":"mySha"},"sourceBranch":"main","suggestedTargetBranches":[],"targetPullRequestStates":[]}] BACKPORT-->"
           `);
       });
     });
 
     describe('{{commitMessages}}', () => {
       it('replaces {{commitMessages}}', () => {
-        const options = {
+        const options = createOptions({
           prDescription: '{{commitMessages}}',
-        } as ValidConfigOptions;
+        });
 
         expect(getPullRequestBody({ options, commits, targetBranch: '7.x' }))
           .toMatchInlineSnapshot(`
@@ -187,7 +188,7 @@ describe('getPullRequestBody', () => {
       });
 
       it('replaces {{commitMessages}} in default PR description', () => {
-        const options = {} as ValidConfigOptions;
+        const options = createOptions();
 
         expect(getPullRequestBody({ options, commits, targetBranch: '7.x' }))
           .toMatchInlineSnapshot(`
@@ -206,18 +207,18 @@ describe('getPullRequestBody', () => {
 
       it('inserts commit messages containing `$` verbatim', () => {
         const commits = [
-          {
+          createCommit({
             sourceCommit: {
               message: "Use $$ for PID, $& and $' in regex",
               sha: 'mySha',
             },
             sourceBranch: 'main',
-          },
-        ] as Commit[];
+          }),
+        ];
 
-        const options = {
+        const options = createOptions({
           prDescription: '{{commitMessages}}\n{{commitsStringified}}',
-        } as ValidConfigOptions;
+        });
 
         const body = getPullRequestBody({
           options,
@@ -233,20 +234,20 @@ describe('getPullRequestBody', () => {
 
       it('handles curly brackets in commit message without error', () => {
         const commits = [
-          {
+          createCommit({
             sourceCommit: {
               message:
                 "```metadata={{ extraActionsColor: 'text',\r\n }}\r\n```",
               sha: 'mySha',
             },
             sourceBranch: 'main',
-          },
-        ] as Commit[];
+          }),
+        ];
 
-        const options = {
+        const options = createOptions({
           prDescription:
             '{defaultPrDescription}\n\n<!--BACKPORT {commits} BACKPORT-->',
-        } as ValidConfigOptions;
+        });
 
         expect(getPullRequestBody({ options, commits, targetBranch: '9.0' }))
           .toMatchInlineSnapshot(`
@@ -261,7 +262,7 @@ describe('getPullRequestBody', () => {
             ### Questions ?
             Please refer to the [Backport tool documentation](https://github.com/sorenlouv/backport)
 
-            <!--BACKPORT [{"sourceCommit":{"message":"\`\`\`metadata={{ extraActionsColor: 'text',\\r\\n }}\\r\\n\`\`\`","sha":"mySha"},"sourceBranch":"main"}] BACKPORT-->"
+            <!--BACKPORT [{"author":{"name":"Test User","email":"test@example.com"},"sourceCommit":{"committedDate":"2021-01-01T00:00:00Z","message":"\`\`\`metadata={{ extraActionsColor: 'text',\\r\\n }}\\r\\n\`\`\`","sha":"mySha"},"sourceBranch":"main","suggestedTargetBranches":[],"targetPullRequestStates":[]}] BACKPORT-->"
           `);
       });
     });
@@ -269,7 +270,7 @@ describe('getPullRequestBody', () => {
     describe('{{packageVersion}}', () => {
       it('replaces {{PACKAGE_VERSION}}', () => {
         const body = getPullRequestBody({
-          options: {} as ValidConfigOptions,
+          options: createOptions(),
           commits,
           targetBranch: 'release',
         });
@@ -280,10 +281,10 @@ describe('getPullRequestBody', () => {
 
     describe('{{commits}}', () => {
       it('should render commits using Handlebars #each helper', () => {
-        const options = {
+        const options = createOptions({
           prDescription:
             '{{#each commits}} - {{shortSha this.sourceCommit.sha}} {{this.sourceCommit.message}}\n{{/each}}',
-        } as ValidConfigOptions;
+        });
 
         expect(getPullRequestBody({ options, commits, targetBranch: '7.x' }))
           .toMatchInlineSnapshot(`
@@ -295,20 +296,20 @@ describe('getPullRequestBody', () => {
 
       it('should handle curly brackets in commits message', () => {
         const commits = [
-          {
+          createCommit({
             sourceCommit: {
               message:
                 "This is a commit message\nThis is a description with illegal brackets ```\r\nmetadata={{\r\n          extraActionsColor: 'text',\r\n        }}\r\n```",
               sha: 'mySha',
             },
             sourceBranch: 'main',
-          },
-        ] as Commit[];
+          }),
+        ];
 
-        const options = {
+        const options = createOptions({
           prDescription:
             '{{#each commits}} - {{shortSha this.sourceCommit.sha}} {{this.sourceCommit.message}}\n{{/each}}',
-        } as ValidConfigOptions;
+        });
 
         expect(getPullRequestBody({ options, commits, targetBranch: '7.x' }))
           .toMatchInlineSnapshot(`
@@ -327,7 +328,7 @@ describe('getPullRequestBody', () => {
   describe('custom templates', () => {
     it('should support prodfiler team format', () => {
       const commits = [
-        {
+        createCommit({
           sourceCommit: {
             sha: '9e42503a7d0e06e60c575ed2c3b7dc3e5df0dd5c',
             message: 'My commit message (#55)',
@@ -336,20 +337,20 @@ describe('getPullRequestBody', () => {
             number: 123,
             title: 'Original PR title',
           },
-        },
-        {
+        }),
+        createCommit({
           sourceCommit: {
             sha: '5ce6c3fb9525426d66a85eba057e1214f5f52995',
             message: 'Another commit message',
           },
-        },
-      ] as Commit[];
+        }),
+      ];
 
-      const options = {
+      const options = createOptions({
         prDescription: `Backport #{{commits.0.sourcePullRequest.number}}: {{commits.0.sourcePullRequest.title}}
 
 {{#each commits}}{{shortSha this.sourceCommit.sha}} {{this.sourceCommit.message}}\n{{/each}}`,
-      } as ValidConfigOptions;
+      });
 
       expect(getPullRequestBody({ options, commits, targetBranch: '7.x' }))
         .toMatchInlineSnapshot(`
@@ -366,9 +367,9 @@ describe('getPullRequestBody', () => {
     it('when single pull request is backported', () => {
       expect(
         getPullRequestBody({
-          options: {} as ValidConfigOptions,
+          options: createOptions(),
           commits: [
-            {
+            createCommit({
               sourcePullRequest: {
                 title: 'My PR Title',
                 url: 'https://github.com/backport-org/different-merge-strategies/pull/55',
@@ -378,7 +379,7 @@ describe('getPullRequestBody', () => {
                 message: 'My commit message (#55)',
               },
               sourceBranch: 'master',
-            } as unknown as Commit,
+            }),
           ],
 
           targetBranch: '7.x',
@@ -399,15 +400,15 @@ describe('getPullRequestBody', () => {
     it('when a single commit (non pull request) is backported', () => {
       expect(
         getPullRequestBody({
-          options: {} as ValidConfigOptions,
+          options: createOptions(),
           commits: [
-            {
+            createCommit({
               sourceCommit: {
                 sha: 'abcdefghijklmw',
                 message: 'My commit message',
               },
               sourceBranch: 'main',
-            } as any as Commit,
+            }),
           ],
 
           targetBranch: '7.x',
@@ -428,9 +429,9 @@ describe('getPullRequestBody', () => {
     it('when multiple commits are backported', () => {
       expect(
         getPullRequestBody({
-          options: {} as ValidConfigOptions,
+          options: createOptions(),
           commits: [
-            {
+            createCommit({
               sourcePullRequest: {
                 number: 55,
                 title: 'My PR Title',
@@ -441,15 +442,15 @@ describe('getPullRequestBody', () => {
                 message: 'My commit message (#55)',
               },
               sourceBranch: 'main',
-            },
-            {
+            }),
+            createCommit({
               sourceCommit: {
                 sha: 'qwertyuiop',
                 message: 'Another commit message',
               },
               sourceBranch: 'main',
-            },
-          ] as Commit[],
+            }),
+          ],
 
           targetBranch: '7.x',
         }),
@@ -470,9 +471,9 @@ describe('getPullRequestBody', () => {
     it('when a PR is merged (instead of squashed) and the individual commits are selected', () => {
       expect(
         getPullRequestBody({
-          options: {} as ValidConfigOptions,
+          options: createOptions(),
           commits: [
-            {
+            createCommit({
               sourceCommit: {
                 message: 'Merge strategy: Second commit',
                 sha: 'e8df5eaa4db7b94474b48e2320b02d33a830d9fb',
@@ -483,8 +484,8 @@ describe('getPullRequestBody', () => {
                 url: 'https://github.com/backport-org/different-merge-strategies/pull/1',
               },
               sourceBranch: 'main',
-            },
-            {
+            }),
+            createCommit({
               sourceCommit: {
                 message: 'Merge strategy: First commit',
                 sha: '5411b1c1144093e422220008f23f2c2b909ed113',
@@ -495,8 +496,8 @@ describe('getPullRequestBody', () => {
                 url: 'https://github.com/backport-org/different-merge-strategies/pull/1',
               },
               sourceBranch: 'main',
-            },
-          ] as Commit[],
+            }),
+          ],
 
           targetBranch: '7.x',
         }),
@@ -526,7 +527,7 @@ describe('getPullRequestBody', () => {
           throw compileError;
         });
 
-      const options = {} as ValidConfigOptions;
+      const options = createOptions();
 
       expect(getPullRequestBody({ options, commits, targetBranch: '7.x' }))
         .toMatchInlineSnapshot(`
@@ -550,7 +551,7 @@ describe('getPullRequestBody', () => {
   describe('conflict resolution note', () => {
     it('should not append a note when hasAnyCommitWithConflicts is false', () => {
       const body = getPullRequestBody({
-        options: { conflictResolution: 'theirs' } as ValidConfigOptions,
+        options: createOptions({ conflictResolution: 'theirs' }),
         commits,
         targetBranch: '7.x',
         hasAnyCommitWithConflicts: false,
@@ -562,7 +563,7 @@ describe('getPullRequestBody', () => {
 
     it('should describe the `theirs` strategy when conflictResolution is "theirs"', () => {
       const body = getPullRequestBody({
-        options: { conflictResolution: 'theirs' } as ValidConfigOptions,
+        options: createOptions({ conflictResolution: 'theirs' }),
         commits,
         targetBranch: '7.x',
         hasAnyCommitWithConflicts: true,
@@ -579,7 +580,7 @@ describe('getPullRequestBody', () => {
 
     it('should list unresolved files when the `theirs` retry still failed on some files', () => {
       const body = getPullRequestBody({
-        options: { conflictResolution: 'theirs' } as ValidConfigOptions,
+        options: createOptions({ conflictResolution: 'theirs' }),
         commits,
         targetBranch: '7.x',
         hasAnyCommitWithConflicts: true,
@@ -593,7 +594,7 @@ describe('getPullRequestBody', () => {
 
     it('should describe checked-in markers when conflictResolution is "commit"', () => {
       const body = getPullRequestBody({
-        options: { conflictResolution: 'commit' } as ValidConfigOptions,
+        options: createOptions({ conflictResolution: 'commit' }),
         commits,
         targetBranch: '7.x',
         hasAnyCommitWithConflicts: true,
@@ -612,7 +613,7 @@ describe('getPullRequestBody', () => {
 
     it('should list conflicted files when conflictResolution is "commit" and files are provided', () => {
       const body = getPullRequestBody({
-        options: { conflictResolution: 'commit' } as ValidConfigOptions,
+        options: createOptions({ conflictResolution: 'commit' }),
         commits,
         targetBranch: '7.x',
         hasAnyCommitWithConflicts: true,
@@ -636,7 +637,7 @@ describe('getPullRequestBody', () => {
     const longMessage = `Fix the thing (#55)\n\n${'A very long description. '.repeat(2000)}`;
 
     const commitsWithLongMessages = [
-      {
+      createCommit({
         sourceBranch: 'main',
         sourceCommit: { sha: 'acbcdef', message: longMessage },
         sourcePullRequest: {
@@ -645,8 +646,8 @@ describe('getPullRequestBody', () => {
           mergeCommit: { sha: 'acbcdef', message: longMessage },
         },
         targetPullRequestStates: [],
-      },
-    ] as unknown as Commit[];
+      }),
+    ];
 
     const shortCommits = commits.map((commit) => ({
       ...commit,
@@ -659,7 +660,7 @@ describe('getPullRequestBody', () => {
 
     it('is not changed when it fits', () => {
       const body = getPullRequestBody({
-        options: { prDescription } as ValidConfigOptions,
+        options: createOptions({ prDescription }),
         commits,
         targetBranch: '7.x',
       });
@@ -670,7 +671,7 @@ describe('getPullRequestBody', () => {
 
     it('keeps only the first line of the commit messages, so the JSON stays valid', () => {
       const body = getPullRequestBody({
-        options: { prDescription } as ValidConfigOptions,
+        options: createOptions({ prDescription }),
         commits: commitsWithLongMessages,
         targetBranch: '7.x',
       });
@@ -681,13 +682,21 @@ describe('getPullRequestBody', () => {
       const json = /<!--BACKPORT (.*?) BACKPORT-->/s.exec(body)?.[1];
       expect(JSON.parse(json!)).toEqual([
         {
+          author: { name: 'Test User', email: 'test@example.com' },
           sourceBranch: 'main',
-          sourceCommit: { sha: 'acbcdef', message: 'Fix the thing (#55)' },
+          sourceCommit: {
+            committedDate: '2021-01-01T00:00:00Z',
+            sha: 'acbcdef',
+            message: 'Fix the thing (#55)',
+          },
           sourcePullRequest: {
             number: 55,
+            title: 'My pull request',
+            labels: [],
             url: 'https://github.com/elastic/kibana/pull/55',
             mergeCommit: { sha: 'acbcdef', message: 'Fix the thing (#55)' },
           },
+          suggestedTargetBranches: [],
           targetPullRequestStates: [],
         },
       ]);
@@ -697,13 +706,15 @@ describe('getPullRequestBody', () => {
       // Kibana maps a label to the source branch, so the source commit message is listed once more.
       // The merge commit of a backport that was already merged has the same long message.
       const body = getPullRequestBody({
-        options: { prDescription } as ValidConfigOptions,
+        options: createOptions({ prDescription }),
         commits: [
           {
             ...commitsWithLongMessages[0],
             targetPullRequestStates: [
               {
                 branch: 'main',
+                label: 'v9.0.0',
+                branchLabelMappingKey: '^v9.0.0$',
                 state: 'MERGED',
                 isSourceBranch: true,
                 mergeCommit: { sha: 'acbcdef', message: longMessage },
@@ -711,12 +722,20 @@ describe('getPullRequestBody', () => {
               {
                 branch: '8.x',
                 state: 'MERGED',
+                number: 56,
+                url: 'https://github.com/elastic/kibana/pull/56',
                 mergeCommit: { sha: 'fedcba', message: `[8.x] ${longMessage}` },
               },
-              { branch: '7.x', state: 'NOT_CREATED' },
+              {
+                branch: '7.x',
+                label: 'v7.17.0',
+                branchLabelMappingKey: '^v7.17.0$',
+                state: 'NOT_CREATED',
+                isSourceBranch: false,
+              },
             ],
           },
-        ] as Commit[],
+        ],
         targetBranch: '7.x',
       });
 
@@ -727,6 +746,8 @@ describe('getPullRequestBody', () => {
       expect(JSON.parse(json!)[0].targetPullRequestStates).toEqual([
         {
           branch: 'main',
+          label: 'v9.0.0',
+          branchLabelMappingKey: '^v9.0.0$',
           state: 'MERGED',
           isSourceBranch: true,
           mergeCommit: { sha: 'acbcdef', message: 'Fix the thing (#55)' },
@@ -734,15 +755,23 @@ describe('getPullRequestBody', () => {
         {
           branch: '8.x',
           state: 'MERGED',
+          number: 56,
+          url: 'https://github.com/elastic/kibana/pull/56',
           mergeCommit: { sha: 'fedcba', message: '[8.x] Fix the thing (#55)' },
         },
-        { branch: '7.x', state: 'NOT_CREATED' },
+        {
+          branch: '7.x',
+          label: 'v7.17.0',
+          branchLabelMappingKey: '^v7.17.0$',
+          state: 'NOT_CREATED',
+          isSourceBranch: false,
+        },
       ]);
     });
 
     it('does not modify the commits that were passed in', () => {
       getPullRequestBody({
-        options: { prDescription } as ValidConfigOptions,
+        options: createOptions({ prDescription }),
         commits: commitsWithLongMessages,
         targetBranch: '7.x',
       });
@@ -755,7 +784,7 @@ describe('getPullRequestBody', () => {
 
       it('truncates the description and adds a note', () => {
         const body = getPullRequestBody({
-          options: { prDescription: longText } as ValidConfigOptions,
+          options: createOptions({ prDescription: longText }),
           commits: shortCommits,
           targetBranch: '7.x',
         });
@@ -772,10 +801,10 @@ describe('getPullRequestBody', () => {
 
       it('keeps the conflict note', () => {
         const body = getPullRequestBody({
-          options: {
+          options: createOptions({
             prDescription: longText,
             conflictResolution: 'commit',
-          } as ValidConfigOptions,
+          }),
           commits: shortCommits,
           targetBranch: '7.x',
           hasAnyCommitWithConflicts: true,
@@ -793,9 +822,9 @@ describe('getPullRequestBody', () => {
 
       it('removes a comment that would be cut off, instead of leaving it open', () => {
         const body = getPullRequestBody({
-          options: {
+          options: createOptions({
             prDescription: `Visible text\n\n<!--BACKPORT ${longText} BACKPORT-->`,
-          } as ValidConfigOptions,
+          }),
           commits: shortCommits,
           targetBranch: '7.x',
         });
@@ -810,9 +839,9 @@ describe('getPullRequestBody', () => {
         const prefixLength =
           MAX_PULL_REQUEST_BODY_LENGTH - TRUNCATION_NOTE_LENGTH - 1;
         const body = getPullRequestBody({
-          options: {
+          options: createOptions({
             prDescription: `${'a'.repeat(prefixLength)}💚${'b'.repeat(200)}`,
-          } as ValidConfigOptions,
+          }),
           commits: shortCommits,
           targetBranch: '7.x',
         });

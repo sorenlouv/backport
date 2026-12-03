@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { Octokit } from '@octokit/rest';
 import type { ValidConfigOptions } from '../../../options/options.js';
+import { createOptions } from '../../../test/factories.js';
 import { getDevGithubToken } from '../../../test/helpers/get-dev-github-token.js';
 import type { BackportError } from '../../backport-error.js';
 import type { PullRequestPayload } from '../v3/create-pull-request/create-pull-request.js';
@@ -125,11 +126,12 @@ describe('enablePullRequestAutoMerge', () => {
       const randomString = crypto.randomBytes(4).toString('hex');
       branchName = `test-${randomString}`;
 
-      options = {
+      options = createOptions({
         githubToken,
+        interactive: false,
         repoOwner: TEST_REPO_OWNER,
         repoName: TEST_REPO_NAME,
-      } as ValidConfigOptions;
+      });
 
       octokit = new Octokit({ auth: githubToken });
       await resetReference(octokit);
@@ -237,11 +239,12 @@ describe('enablePullRequestAutoMerge', () => {
       const randomString = crypto.randomBytes(4).toString('hex');
       branchName = `test-${randomString}`;
 
-      options = {
+      options = createOptions({
         githubToken,
+        interactive: false,
         repoOwner: TEST_REPO_OWNER,
         repoName: TEST_REPO_NAME,
-      } as ValidConfigOptions;
+      });
 
       octokit = new Octokit({ auth: githubToken });
       await resetReference(octokit);
@@ -293,11 +296,12 @@ describe('enablePullRequestAutoMerge', () => {
       const randomString = crypto.randomBytes(4).toString('hex');
       branchName = `test-${randomString}`;
 
-      options = {
+      options = createOptions({
         githubToken,
+        interactive: false,
         repoOwner: TEST_REPO_OWNER,
         repoName: TEST_REPO_NAME,
-      } as ValidConfigOptions;
+      });
 
       octokit = new Octokit({ auth: githubToken });
       await resetReference(octokit);

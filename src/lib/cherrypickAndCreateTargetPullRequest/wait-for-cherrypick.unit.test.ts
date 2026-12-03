@@ -2,6 +2,7 @@ import type { MockInstance } from 'vitest';
 import type { Commit } from '../../entrypoint.api.js';
 import { BackportError } from '../../entrypoint.api.js';
 import type { ValidConfigOptions } from '../../options/options.js';
+import { createCommit, createOptions } from '../../test/factories.js';
 import * as git from '../git/index.js';
 import { logger } from '../logger.js';
 import { waitForCherrypick } from './wait-for-cherrypick.js';
@@ -9,7 +10,7 @@ import { waitForCherrypick } from './wait-for-cherrypick.js';
 const commitAuthor = { name: 'Test User', email: 'test@test.com' };
 
 function makeCommit(overrides?: Partial<Commit>): Commit {
-  return {
+  return createCommit({
     author: commitAuthor,
     sourceCommit: {
       sha: 'abc123',
@@ -30,19 +31,19 @@ function makeCommit(overrides?: Partial<Commit>): Commit {
     targetPullRequestStates: [],
     suggestedTargetBranches: [],
     ...overrides,
-  } as Commit;
+  });
 }
 
 function makeOptions(
   overrides?: Partial<ValidConfigOptions>,
 ): ValidConfigOptions {
-  return {
+  return createOptions({
     repoOwner: 'org',
     repoName: 'repo',
     interactive: false,
     conflictResolution: 'theirs',
     ...overrides,
-  } as ValidConfigOptions;
+  });
 }
 
 const conflictingCherrypickResult = {

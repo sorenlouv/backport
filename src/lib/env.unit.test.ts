@@ -1,5 +1,5 @@
 import os from 'node:os';
-import type { ValidConfigOptions } from '../options/options.js';
+import { createOptions } from '../test/factories.js';
 import { getGlobalConfigPath, getRepoPath } from './env.js';
 
 describe('env', () => {
@@ -21,10 +21,12 @@ describe('env', () => {
 
   it('getRepoPath', () => {
     expect(
-      getRepoPath({
-        repoOwner: 'elastic',
-        repoName: 'kibana',
-      } as ValidConfigOptions),
+      getRepoPath(
+        createOptions({
+          repoOwner: 'elastic',
+          repoName: 'kibana',
+        }),
+      ),
     ).toBe('/myHomeDir/.backport/repositories/elastic/kibana');
   });
 });

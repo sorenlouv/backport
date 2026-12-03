@@ -1,13 +1,12 @@
-import type { Commit } from '../../entrypoint.api.js';
-import type { ValidConfigOptions } from '../../options/options.js';
+import { createCommit, createOptions } from '../../test/factories.js';
 import { getBackportBranchName } from './get-backport-branch-name.js';
 
 describe('getBackportBranchName', () => {
   describe('when options.backportBranchName is not set', () => {
     it('returns the default name with PR number', () => {
-      const commits = [{ sourcePullRequest: { number: 1234 } }] as Commit[];
+      const commits = [createCommit({ sourcePullRequest: { number: 1234 } })];
       const name = getBackportBranchName({
-        options: { backportBranchName: undefined } as ValidConfigOptions,
+        options: createOptions({ backportBranchName: undefined }),
         targetBranch: '7.x',
         commits,
       });
@@ -15,9 +14,9 @@ describe('getBackportBranchName', () => {
     });
 
     it('returns the default name with commit sha', () => {
-      const commits = [{ sourceCommit: { sha: 'abcde' } }] as Commit[];
+      const commits = [createCommit({ sourceCommit: { sha: 'abcde' } })];
       const name = getBackportBranchName({
-        options: { backportBranchName: undefined } as ValidConfigOptions,
+        options: createOptions({ backportBranchName: undefined }),
         targetBranch: '7.x',
         commits,
       });
@@ -27,11 +26,11 @@ describe('getBackportBranchName', () => {
 
   describe('template variables are supported when using options.backportBranchName', () => {
     it('{{targetBranch}}', () => {
-      const commits = [{ sourcePullRequest: { number: 1234 } }] as Commit[];
+      const commits = [createCommit({ sourcePullRequest: { number: 1234 } })];
       const name = getBackportBranchName({
-        options: {
+        options: createOptions({
           backportBranchName: 'bp/target-{{targetBranch}}',
-        } as ValidConfigOptions,
+        }),
         targetBranch: '7.x',
         commits,
       });
@@ -39,11 +38,11 @@ describe('getBackportBranchName', () => {
     });
 
     it('{{refValues}}', () => {
-      const commits = [{ sourcePullRequest: { number: 1234 } }] as Commit[];
+      const commits = [createCommit({ sourcePullRequest: { number: 1234 } })];
       const name = getBackportBranchName({
-        options: {
+        options: createOptions({
           backportBranchName: 'bp/ref-{{refValues}}',
-        } as ValidConfigOptions,
+        }),
         targetBranch: '7.x',
         commits,
       });
@@ -51,11 +50,11 @@ describe('getBackportBranchName', () => {
     });
 
     it('{{sourcePullRequest.number}}', () => {
-      const commits = [{ sourcePullRequest: { number: 1234 } }] as Commit[];
+      const commits = [createCommit({ sourcePullRequest: { number: 1234 } })];
       const name = getBackportBranchName({
-        options: {
+        options: createOptions({
           backportBranchName: 'bp/pr-{{sourcePullRequest.number}}',
-        } as ValidConfigOptions,
+        }),
         targetBranch: '7.x',
         commits,
       });
@@ -64,12 +63,14 @@ describe('getBackportBranchName', () => {
 
     it('{{sourcePullRequest.title}}', () => {
       const commits = [
-        { sourcePullRequest: { title: 'My PR title', number: 1234 } },
-      ] as Commit[];
+        createCommit({
+          sourcePullRequest: { title: 'My PR title', number: 1234 },
+        }),
+      ];
       const name = getBackportBranchName({
-        options: {
+        options: createOptions({
           backportBranchName: 'bp/pr-{{sourcePullRequest.title}}',
-        } as ValidConfigOptions,
+        }),
         targetBranch: '7.x',
         commits,
       });

@@ -1,4 +1,3 @@
-import type { ValidConfigOptions } from '../../../options/options.js';
 import { getDevGithubToken } from '../../../test/helpers/get-dev-github-token.js';
 import { validateTargetBranch } from './validate-target-branch.js';
 
@@ -10,7 +9,8 @@ describe('validateTargetBranch', () => {
       repoOwner: 'backport-org',
       repoName: 'repo-with-target-branches',
       githubToken,
-    } as ValidConfigOptions;
+      interactive: false,
+    };
 
     await expect(() =>
       validateTargetBranch({ ...options, branchName: 'foo' }),
@@ -22,7 +22,8 @@ describe('validateTargetBranch', () => {
       repoOwner: 'backport-org',
       repoName: 'repo-with-target-branches',
       githubToken,
-    } as ValidConfigOptions;
+      interactive: false,
+    };
 
     expect(
       await validateTargetBranch({ ...options, branchName: 'production' }),

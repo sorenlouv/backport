@@ -1,11 +1,10 @@
 import Handlebars from 'handlebars';
-import type { Commit } from '../../../../entrypoint.api.js';
-import type { ValidConfigOptions } from '../../../../options/options.js';
+import { createCommit, createOptions } from '../../../../test/factories.js';
 import { getTitle, MAX_PULL_REQUEST_TITLE_LENGTH } from './get-title.js';
 
 describe('getTitle', () => {
   const commits = [
-    {
+    createCommit({
       sourceBranch: 'main',
       sourcePullRequest: {
         title: 'My PR Title',
@@ -16,8 +15,8 @@ describe('getTitle', () => {
         sha: 'abcdefghi',
         message: 'My commit message (#55)',
       },
-    },
-    {
+    }),
+    createCommit({
       sourcePullRequest: {
         number: 56,
         title: 'My PR Title',
@@ -28,38 +27,38 @@ describe('getTitle', () => {
         message: 'Another commit message (#56)',
       },
       sourceBranch: 'main',
-    },
-  ] as Commit[];
+    }),
+  ];
 
   it('has the default title', () => {
-    const options = {} as ValidConfigOptions;
+    const options = createOptions();
     expect(getTitle({ options, commits, targetBranch: '7.x' })).toEqual(
       '[7.x] My commit message (#55) | Another commit message (#56)',
     );
   });
 
   it('renders title with the original PR title', () => {
-    const options = {
+    const options = createOptions({
       prTitle: '[{{targetBranch}}] {{sourcePullRequest.title}}',
-    } as ValidConfigOptions;
+    });
     expect(getTitle({ options, commits, targetBranch: '7.x' })).toEqual(
       '[7.x] My PR Title',
     );
   });
 
   it('renders title using a specific commit', () => {
-    const options = {
+    const options = createOptions({
       prTitle: '[{{targetBranch}}] {{commits.0.sourcePullRequest.title}}',
-    } as ValidConfigOptions;
+    });
     expect(getTitle({ options, commits, targetBranch: '7.x' })).toEqual(
       '[7.x] My PR Title',
     );
   });
 
   it('renders title using {{commitMessages}}', () => {
-    const options = {
+    const options = createOptions({
       prTitle: 'Branch: "{{targetBranch}}". Messages: {{commitMessages}}',
-    } as ValidConfigOptions;
+    });
 
     expect(getTitle({ options, commits, targetBranch: '7.x' })).toEqual(
       'Branch: "7.x". Messages: My commit message (#55) | Another commit message (#56)',
@@ -67,12 +66,12 @@ describe('getTitle', () => {
   });
 
   it('support backticks', () => {
-    const options = {
+    const options = createOptions({
       prTitle: '[{{targetBranch}}] {{commitMessages}}',
-    } as ValidConfigOptions;
+    });
 
     const commits = [
-      {
+      createCommit({
         sourceBranch: 'main',
         sourcePullRequest: {
           title: 'My PR Title',
@@ -83,8 +82,8 @@ describe('getTitle', () => {
           sha: 'abcdefghi',
           message: 'My commit message with `backticks` (#55)',
         },
-      },
-    ] as Commit[];
+      }),
+    ];
 
     expect(getTitle({ options, commits, targetBranch: '7.x' })).toEqual(
       '[7.x] My commit message with `backticks` (#55)',
@@ -92,12 +91,12 @@ describe('getTitle', () => {
   });
 
   it('does not break on curly brackets', () => {
-    const options = {
+    const options = createOptions({
       prTitle: '[{{targetBranch}}] {{commitMessages}}',
-    } as ValidConfigOptions;
+    });
 
     const commits = [
-      {
+      createCommit({
         sourceBranch: 'main',
         sourcePullRequest: {
           title: 'My PR Title',
@@ -108,8 +107,8 @@ describe('getTitle', () => {
           sha: 'abcdefghi',
           message: "```metadata={{ extraActionsColor: 'text',\r\n }}\r\n```",
         },
-      },
-    ] as Commit[];
+      }),
+    ];
 
     expect(() =>
       getTitle({ options, commits, targetBranch: '7.x' }),
@@ -117,16 +116,16 @@ describe('getTitle', () => {
   });
 
   it('inserts commit messages containing `$` verbatim', () => {
-    const options = {} as ValidConfigOptions;
+    const options = createOptions();
     const commits = [
-      {
+      createCommit({
         sourceBranch: 'main',
         sourceCommit: {
           sha: 'abcdefghi',
           message: "Use $$ for PID, $& and $' in regex (#55)",
         },
-      },
-    ] as Commit[];
+      }),
+    ];
 
     expect(getTitle({ options, commits, targetBranch: '7.x' })).toEqual(
       "[7.x] Use $$ for PID, $& and $' in regex (#55)",
@@ -143,7 +142,7 @@ describe('getTitle', () => {
         throw compileError;
       });
 
-    const options = {} as ValidConfigOptions;
+    const options = createOptions();
 
     expect(
       getTitle({ options, commits, targetBranch: '7.x' }),
@@ -157,7 +156,7 @@ describe('getTitle', () => {
 
   describe('when the title exceeds the maximum length', () => {
     function getCommit(message: string) {
-      return { sourceBranch: 'main', sourceCommit: { message } } as Commit;
+      return createCommit({ sourceBranch: 'main', sourceCommit: { message } });
     }
 
     it('is not changed when it is exactly the maximum length', () => {
@@ -165,7 +164,7 @@ describe('getTitle', () => {
         MAX_PULL_REQUEST_TITLE_LENGTH - '[7.x] '.length,
       );
       const title = getTitle({
-        options: {} as ValidConfigOptions,
+        options: createOptions(),
         commits: [getCommit(message)],
         targetBranch: '7.x',
       });
@@ -176,7 +175,7 @@ describe('getTitle', () => {
 
     it('is truncated with an ellipsis', () => {
       const title = getTitle({
-        options: {} as ValidConfigOptions,
+        options: createOptions(),
         commits: [
           getCommit(`First ${'a'.repeat(150)}`),
           getCommit(`Second ${'b'.repeat(150)}`),
