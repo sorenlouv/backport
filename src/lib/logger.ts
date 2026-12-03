@@ -6,12 +6,10 @@ import {
   setGithubToken,
 } from './redact-github-token.js';
 
-export let logger = winston.createLogger({
-  transports: [
-    fileTransport({ logLevel: 'info' }),
-    fileTransport({ logLevel: 'debug' }),
-  ],
-});
+// Nothing is logged until `initLogger` is called.
+// The file transports create the `~/.backport` folder and the log files when they are constructed.
+// Doing that here would make it a side effect of importing the module, which fails if the home directory is not writable.
+export let logger = winston.createLogger({ silent: true });
 
 let _interactive: boolean;
 

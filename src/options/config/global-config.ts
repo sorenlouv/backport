@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import { BackportError } from '../../lib/backport-error.js';
 import { getBackportDirPath, getGlobalConfigPath } from '../../lib/env.js';
+import { logger } from '../../lib/logger.js';
 import { isErrnoError } from '../../utils/is-errno-error.js';
 import type { ConfigFileOptions } from '../option-schema.js';
 import { readConfigFile } from './read-config-file.js';
@@ -9,8 +10,47 @@ export async function getGlobalConfig(
   globalConfigFile?: string,
 ): Promise<ConfigFileOptions> {
   const globalConfigPath = getGlobalConfigPath(globalConfigFile);
-  await createGlobalConfigAndFolderIfNotExist(globalConfigPath);
+
+  try {
+    await createGlobalConfigAndFolderIfNotExist(globalConfigPath);
+  } catch (error) {
+    if (!isPermissionError(error)) {
+      throw error;
+    }
+
+    // The global config is optional: the options can also be given via cli arguments, module options or the project config.
+    // So it is not an error if it cannot be created, e.g. when the home directory is read-only.
+    logger.debug(
+      `Could not create the global config "${globalConfigPath}"`,
+      error,
+    );
+
+    if (!(await fileExists(globalConfigPath))) {
+      return {};
+    }
+  }
+
   return readConfigFile(globalConfigPath);
+}
+
+// e.g. a read-only home directory or file system
+const PERMISSION_ERROR_CODES = new Set(['EACCES', 'EPERM', 'EROFS']);
+
+function isPermissionError(error: unknown) {
+  return (
+    isErrnoError(error) &&
+    error.code !== undefined &&
+    PERMISSION_ERROR_CODES.has(error.code)
+  );
+}
+
+async function fileExists(filepath: string) {
+  try {
+    await fs.access(filepath);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function createGlobalConfigAndFolderIfNotExist(

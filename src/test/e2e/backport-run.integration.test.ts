@@ -13,8 +13,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { findUp } from 'find-up';
+import type { Mock } from 'vitest';
 import type { BackportResponse } from '../../entrypoint.api.js';
 import { backportRun } from '../../entrypoint.api.js';
+import { logger } from '../../lib/logger.js';
 import {
   cleanupFetchMock,
   mockFetchResponse,
@@ -106,12 +108,17 @@ describe('backportRun with real git', () => {
     const backportBranch = 'backport/7.x/pr-42';
     let response: BackportResponse;
     let api: ReturnType<typeof mockGithubApi>;
+    let logMessages: string[];
 
     // the backport runs once, and each test inspects a part of the outcome
     beforeAll(async () => {
       await setup();
       api = mockGithubApi(cleanCommit);
       response = await runBackport(cleanCommit);
+
+      // the logger is mocked for all tests, and mocks are cleared before every test
+      const { spy } = logger as unknown as { spy: Mock<(msg: string) => void> };
+      logMessages = spy.mock.calls.map(([message]) => message);
     });
 
     afterAll(teardown);
@@ -188,6 +195,18 @@ describe('backportRun with real git', () => {
       expect(api.statusCommentCalls[0].body).toContain(
         '## 💚 All backports created successfully',
       );
+    });
+
+    // Consumers forward the log to their own output, where an error stands out.
+    // E.g. kibana-github-actions turns every error into an annotation on the workflow run.
+    it('does not log errors or warnings', () => {
+      expect(logMessages).not.toEqual([]);
+      expect(
+        logMessages.filter(
+          (message) =>
+            message.startsWith('[ERROR]') || message.startsWith('[WARN]'),
+        ),
+      ).toEqual([]);
     });
 
     it('removes the local backport branch after pushing', async () => {
@@ -307,6 +326,31 @@ describe('backportRun with real git', () => {
       expect(api.createPullRequestCalls).toEqual([
         expect.objectContaining({ head: 'my-org:backport/7.x/pr-42' }),
       ]);
+    });
+  });
+
+  describe('when the home directory is read-only', () => {
+    beforeEach(async () => {
+      await setup();
+      await fs.chmod(homePath, 0o555);
+    });
+
+    afterEach(async () => {
+      await fs.chmod(homePath, 0o755);
+      teardown();
+    });
+
+    it('backports without the global config when a `workdir` is given', async () => {
+      const api = mockGithubApi(cleanCommit);
+      const response = await runBackport(cleanCommit, {
+        workdir: path.join(sandboxPath, 'workdir'),
+      });
+
+      expect(response.results).toEqual([
+        expect.objectContaining({ status: 'success', targetBranch: '7.x' }),
+      ]);
+      expect(api.createPullRequestCalls).toHaveLength(1);
+      expect(await fs.readdir(homePath)).toEqual([]);
     });
   });
 

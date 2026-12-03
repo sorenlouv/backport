@@ -68,6 +68,42 @@ describe('config', () => {
     });
   });
 
+  describe('when the home directory is not writable', () => {
+    function errnoError(code: string) {
+      return Object.assign(new Error(`${code}: operation failed`), { code });
+    }
+
+    it.each(['EACCES', 'EPERM', 'EROFS'])(
+      'returns an empty config when the folder cannot be created (%s)',
+      async (code) => {
+        vi.spyOn(fs, 'mkdir').mockRejectedValueOnce(errnoError(code));
+        vi.spyOn(fs, 'access').mockRejectedValueOnce(errnoError('ENOENT'));
+        const readFileSpy = vi.spyOn(fs, 'readFile');
+
+        expect(await getGlobalConfig()).toEqual({});
+        expect(readFileSpy).not.toHaveBeenCalled();
+      },
+    );
+
+    it('reads the config if it already exists', async () => {
+      vi.spyOn(fs, 'writeFile').mockRejectedValueOnce(errnoError('EROFS'));
+      vi.spyOn(fs, 'access').mockResolvedValueOnce();
+      vi.spyOn(fs, 'readFile').mockResolvedValueOnce(
+        JSON.stringify({ githubToken: 'myAccessToken' }),
+      );
+
+      expect(await getGlobalConfig()).toEqual({ githubToken: 'myAccessToken' });
+    });
+
+    it('throws other errors', async () => {
+      vi.spyOn(fs, 'mkdir').mockRejectedValueOnce(errnoError('EMFILE'));
+
+      await expect(getGlobalConfig()).rejects.toThrow(
+        'EMFILE: operation failed',
+      );
+    });
+  });
+
   describe('createGlobalConfigIfNotExist', () => {
     it("should create config if it does't exist", async () => {
       vi.spyOn(fs, 'writeFile').mockResolvedValueOnce();

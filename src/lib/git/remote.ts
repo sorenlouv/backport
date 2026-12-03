@@ -117,7 +117,10 @@ export async function getGitProjectRootPath(workdir: string) {
     );
     return path.normalize(stdout.trim());
   } catch (error) {
-    logger.error('An error occurred while retrieving git project root', error);
+    // expected when the directory does not exist (yet) or is not a git repository
+    logger.debug(
+      `An error occurred while retrieving git project root: ${error}`,
+    );
     return;
   }
 }

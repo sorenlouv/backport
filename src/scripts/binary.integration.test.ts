@@ -77,6 +77,38 @@ describe('binary backport file', () => {
     expect(unexpectedFiles).toEqual([]);
   });
 
+  it('can be imported without touching the home directory', () => {
+    const homeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'backport-home-'));
+
+    try {
+      // a home directory that is not writable (e.g. in a container) must not break the import
+      fs.chmodSync(homeDir, 0o555);
+
+      const res = spawnSync(
+        process.execPath,
+        [
+          '--input-type=module',
+          '--eval',
+          `const { backportRun } = await import('backport'); console.log(typeof backportRun);`,
+        ],
+        {
+          cwd: workDir,
+          encoding: 'utf8',
+          env: { ...process.env, HOME: homeDir, USERPROFILE: homeDir },
+          timeout: 15_000,
+        },
+      );
+
+      expect(res.stderr).toBe('');
+      expect(res.stdout.trim()).toBe('function');
+      expect(res.status).toBe(0);
+      expect(fs.readdirSync(homeDir)).toEqual([]);
+    } finally {
+      fs.chmodSync(homeDir, 0o755);
+      fs.rmSync(homeDir, { recursive: true, force: true });
+    }
+  });
+
   it('creates the CLI binary in node_modules/.bin', () => {
     expect(fs.existsSync(binPath)).toBe(true);
     const stat = fs.statSync(binPath);
