@@ -66,6 +66,7 @@ describe('autoMergeNowOrLater', () => {
   // The errors as Github sends them: the type is next to the message, and there are no `extensions`
   describe.each([
     'Pull request Pull request is in clean status',
+    'Pull request Protected branch rules not configured for this branch',
     'Branch does not have required protected branch rules',
   ])('when auto-merge is not available: "%s"', (message) => {
     let mergeCalls: unknown[];
