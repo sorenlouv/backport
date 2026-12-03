@@ -2,7 +2,8 @@ import { getDevGithubToken } from '../helpers/get-dev-github-token.js';
 import { runBackportViaCli } from './run-backport-via-cli.js';
 
 const githubToken = getDevGithubToken();
-vi.setConfig({ testTimeout: 15_000 });
+// the second test runs the CLI twice
+vi.setConfig({ testTimeout: 25_000 });
 
 describe('date filters (since, until)', () => {
   it(`filters commits by "since" and "until"`, async () => {

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Installed as git's hooks directory for the private test tier (see vitest.config.private.ts).
+# Private tests must not write to Github: use --dry-run, or move the test to the mutation tier.
+# The remote url ($2) is not printed because it contains the token.
+echo "The private test tier is read-only: refusing to push to the \"$1\" remote" >&2
+exit 1

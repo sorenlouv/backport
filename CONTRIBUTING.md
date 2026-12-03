@@ -16,7 +16,14 @@ npm run build
 ## What CI runs on your PR
 
 - **Every PR**: lint, unit tests, and integration tests. These are fully offline/mocked and require no credentials — they must pass for your PR to be merged.
-- **Credentialed live suites** (`test:private` and `test:mutation`): these talk to real GitHub repos and require repository secrets, so they only run for branches pushed to the main repository and on a nightly schedule. If you open a PR from a fork, that job will show as **skipped** — this is expected and fine; a maintainer's nightly run covers it.
+- **Credentialed live suites** (`test:private` and `test:mutation`): these talk to real GitHub repos and require repository secrets. `test:private` runs for PRs from branches in the main repository; both run on a nightly schedule. If you open a PR from a fork, that job will show as **skipped** — this is expected and fine; a maintainer's nightly run covers it.
+
+The live suites read these repository secrets (maintainers):
+
+- `GH_ACCESS_TOKEN`: a token with write access to the fixture repos under `backport-org`, whose account has forks of them. The mutation tier, and the private tier unless `GH_READONLY_TOKEN` is set, use it.
+- `GH_READONLY_TOKEN` (optional): a fine-grained token with read-only access to public repositories, from an account other than the maintainer's. The private tier uses it, so PR runs have their own GraphQL rate limit instead of sharing the maintainer's.
+
+Dependabot PRs cannot read Actions secrets: they read the Dependabot secrets, which need their own `GH_READONLY_TOKEN`. Give Dependabot the read-only token rather than `GH_ACCESS_TOKEN`, since its PRs run updated third-party code.
 
 ## Release labels
 
@@ -92,7 +99,7 @@ npx tsc --watch
 Tests are organized into four tiers:
 
 - **Unit tests** (`*.unit.test.ts`): Run with `npm test` (alias: `npm run test:unit`). These use mocked HTTP responses and don't require any credentials.
-- **Private tests** (`*.private.test.ts`): Run with `npm run test:private`. Make live **read-only** GitHub API calls against fixture repos under the `backport-org` organization. Require a `GITHUB_TOKEN` environment variable — any classic personal access token with public-repo read access works. Create a `.env` file in the repo root containing `GITHUB_TOKEN="ghp_..."`.
+- **Private tests** (`*.private.test.ts`): Run with `npm run test:private`. Make live **read-only** GitHub API calls against fixture repos under the `backport-org` organization. Require a `GITHUB_TOKEN` environment variable — any token with read access to public repositories works (a classic token with the `public_repo` scope, or a fine-grained token), from any account. Create a `.env` file in the repo root containing `GITHUB_TOKEN="ghp_..."`.
 - **Mutation tests** (`*.mutation.test.ts`): Run with `npm run test:mutation`. Make live GitHub API calls that **write** to fixture repos under `backport-org`. Require a `GITHUB_TOKEN` with write access — maintainer-only.
 - **Integration tests** (`*.integration.test.ts`): Run with `npm run test:integration`. Run real subprocesses without network access: git commands against local sandbox repos, and packing + installing the npm tarball to verify the published artifact. No credentials required.
 

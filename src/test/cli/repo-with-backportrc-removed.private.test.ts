@@ -10,7 +10,7 @@ describe('repo-with-backportrc-removed (missing .backportrc.json config file)', 
         '--repo=backport-org/repo-with-backportrc-removed',
         `--github-token=${githubToken}`,
       ],
-      { waitForString: 'Select commit', timeoutSeconds: 4 },
+      { waitForString: 'Select commit' },
     );
 
     expect(output).toMatchInlineSnapshot(`

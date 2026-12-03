@@ -3,6 +3,7 @@ import fs, { readFileSync } from 'node:fs';
 import path from 'node:path';
 import stripAnsi from 'strip-ansi';
 import { getDevGithubToken } from '../helpers/get-dev-github-token.js';
+import { FIXTURE_AUTHOR } from '../helpers/github-user.js';
 import { getSandboxPath, resetSandbox } from '../helpers/sandbox.js';
 
 const ROOT = process.cwd();
@@ -43,6 +44,7 @@ describe('CLI "backport" binary', () => {
         binPath,
         '--repo',
         'backport-org/backport-e2e',
+        `--author=${FIXTURE_AUTHOR}`,
         `--github-token`,
         githubToken,
         `--dir=${sandboxPath}`,

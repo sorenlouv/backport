@@ -15,6 +15,12 @@ on:
     # Nightly run of the live (credentialed) test suites at 03:00 UTC
     - cron: '0 3 * * *'
 
+# A newer run of the same PR (or a manual run of the same branch) cancels the older one, which would only spend
+# Github API rate limit. Pushes to main and nightly runs get a group of their own, so they are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'workflow_dispatch' && format('dispatch-{0}', github.ref_name) || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # Offline checks: run for every trigger, including fork PRs (no secrets needed)
   lint-and-unit:
@@ -38,11 +44,14 @@ jobs:
       - run: npm run test:unit
       - run: npm run test:integration
 
-  # Credentialed tests: skipped on fork PRs (GitHub does not expose secrets to
-  # pull_request events from forks) and on the nightly schedule (covered by
-  # nightly-live-tests below)
+  # Credentialed tests: run for PRs from this repository and on manual runs.
+  # Skipped on fork PRs (GitHub does not expose secrets to pull_request events
+  # from forks), and on pushes to main: the PR already ran them, and
+  # nightly-live-tests below runs them on main. Every run spends GraphQL rate
+  # limit of the token's account.
+  # Dependabot PRs read the secrets from the Dependabot secrets, not the Actions secrets.
   private-tests:
-    if: github.event_name != 'schedule' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -59,7 +68,11 @@ jobs:
       - run: git config --global user.name "Backport CI"
       - run: npm ci
       - run: npm run build
-      - run: GITHUB_TOKEN=${{ secrets.GH_ACCESS_TOKEN }} npm run test:private
+      # The private tier only reads from Github. GH_READONLY_TOKEN, when set, is a read-only token of a
+      # separate account, so these runs neither need write access nor share the maintainer's rate limit.
+      - run: npm run test:private
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_READONLY_TOKEN || secrets.GH_ACCESS_TOKEN }}
 
   # Drift canary: nightly run of all live suites against real GitHub data, so
   # upstream changes to fixtures surface even when no commits are landing
@@ -81,5 +94,11 @@ jobs:
       - run: git config --global user.name "Backport CI"
       - run: npm ci
       - run: npm run build
-      - run: GITHUB_TOKEN=${{ secrets.GH_ACCESS_TOKEN }} npm run test:private
-      - run: GITHUB_TOKEN=${{ secrets.GH_ACCESS_TOKEN }} npm run test:mutation
+      - run: npm run test:private
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_READONLY_TOKEN || secrets.GH_ACCESS_TOKEN }}
+      # needs write access to the fixture repos and to the token owner's forks of them
+      - run: npm run test:mutation
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}

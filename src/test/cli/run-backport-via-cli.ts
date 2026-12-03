@@ -1,8 +1,8 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
-import { debounce } from 'lodash-es';
 import stripAnsi from 'strip-ansi';
+import { FIXTURE_AUTHOR } from '../helpers/github-user.js';
 import {
   getSandboxPath,
   resetSandbox,
@@ -27,6 +27,7 @@ afterAll(() => {
 });
 
 type RunBackportOptions = {
+  /** How long to wait for the process to exit, or for `waitForString`. Keep it below the test's timeout so a failure includes the output. */
   timeoutSeconds?: number;
   showOra?: boolean;
   waitForString?: string;
@@ -34,6 +35,11 @@ type RunBackportOptions = {
   keepAlive?: boolean;
 };
 
+/**
+ * Runs the backport CLI in a subprocess.
+ * Unless the args contain `--author` or `--all`, commits are filtered by the author of the fixture repos (`--author=sorenlouv`)
+ * instead of by the user the GITHUB_TOKEN belongs to, so the output does not depend on whose token runs the tests.
+ */
 export async function runBackportViaCli(
   backportArgs: string[],
   runBackportOptions: RunBackportOptions = {},
@@ -52,6 +58,9 @@ export async function runBackportViaCli(
     ...(backportArgs.some((arg) => arg.includes('--dir'))
       ? []
       : [`--dir=${sandboxPath}`]),
+    ...(backportArgs.some((arg) => /^(--author|--all$|-a$)/.test(arg))
+      ? []
+      : [`--author=${FIXTURE_AUTHOR}`]),
     ...backportArgs,
   ];
 
@@ -95,19 +104,18 @@ function getPromise(
       runBackportOptions?: RunBackportOptions,
     ) => Promise<{ output: string }>;
   }>((resolve, reject) => {
-    const postponeTimeout = debounce(
-      () => {
-        const formattedChunks = formatChunk(chunks);
-        const cmd = [tsxBinary, ...cmdArgs].join(' ');
-        reject(
+    // a hard limit, counted from when the process started (or the key was pressed)
+    const timeout = setTimeout(() => {
+      const formattedChunks = formatChunk(chunks);
+      const cmd = [tsxBinary, ...cmdArgs.map(redactToken)].join(' ');
+      reject(
+        new Error(
           waitForString
-            ? `Expectation '${waitForString}' not found within ${timeoutSeconds} second in:\n\n${formattedChunks}\n\nCommand: ${cmd}`
+            ? `Expectation '${waitForString}' not found within ${timeoutSeconds} seconds in:\n\n${formattedChunks}\n\nCommand: ${cmd}`
             : `Process did not complete within ${timeoutSeconds} seconds. Received:\n${formattedChunks}\n\nCommand: ${cmd}`,
-        );
-      },
-      timeoutSeconds * 1000,
-      { maxWait: timeoutSeconds * 1000 },
-    );
+        ),
+      );
+    }, timeoutSeconds * 1000);
 
     function formatChunk(data: string) {
       return stripAnsi(data).trim();
@@ -131,17 +139,19 @@ function getPromise(
         return;
       }
 
-      postponeTimeout.cancel();
+      clearTimeout(timeout);
       resolve({ output: formatChunk(chunks), code: null, keypress });
     };
 
     proc.on('exit', (code) => {
-      postponeTimeout.cancel();
+      clearTimeout(timeout);
       if (waitForString) {
         reject(
-          `runBackportViaCli exited before finding: ${waitForString}. Output: ${formatChunk(
-            chunks,
-          )}`,
+          new Error(
+            `runBackportViaCli exited before finding: ${waitForString}. Output: ${formatChunk(
+              chunks,
+            )}`,
+          ),
         );
       } else {
         resolve({ output: formatChunk(chunks), code, keypress });
@@ -149,20 +159,19 @@ function getPromise(
     });
 
     proc.stdout.on('data', (chunk: Buffer) => {
-      postponeTimeout();
       onChunk(chunk);
     });
 
     // ora (loading spinner) is redirected to stderr
     proc.stderr.on('data', (chunk: Buffer) => {
-      postponeTimeout();
       if (showOra) {
         onChunk(chunk);
       }
     });
 
     proc.on('error', (err) => {
-      reject(`runBackportViaCli failed with: ${err}`);
+      clearTimeout(timeout);
+      reject(new Error(`runBackportViaCli failed with: ${err}`));
     });
   });
 
@@ -177,4 +186,9 @@ function getPromise(
       proc.kill('SIGKILL');
     }
   });
+}
+
+// keeps the token out of error messages
+function redactToken(arg: string) {
+  return arg.replace(/^(--(github|access)-token=).+$/, '$1<REDACTED>');
 }

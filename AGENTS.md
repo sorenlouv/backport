@@ -41,7 +41,15 @@ Test conventions:
 - `cleanupFetchMock()` fails the test if a request was made that no mock matched, even when the code under test swallows the error. Mock every request a test triggers.
 - Unit tests must not load the real logger (it writes to `~/.backport`). It is mocked globally in `src/test/setupFiles/automatic-mocks.ts`.
 - Test-only fixtures and mocks live in `src/test/`, which is excluded from the published build.
-- `src/test/e2e/backport-run.integration.test.ts` runs `backportRun` end to end with real git against local bare repositories and a mocked Github API. Prefer adding a scenario there over mocking `spawnPromise` when a change touches the clone, cherry-pick or push flow.
+- `src/test/e2e/backport-run.integration.test.ts` runs `backportRun` end to end with real git against local bare repositories and a mocked Github API. Prefer adding a scenario there over mocking `spawnPromise` when a change touches the clone, cherry-pick or push flow. A scenario that needs a push belongs there, not in the private tier.
+
+Live tiers (private and mutation):
+
+- The private tier is read-only. Backport runs in it use `--dry-run` (`dryRun: true`), and a `pre-push` hook (`src/test/setupFiles/read-only-git-hooks`, installed by `vitest.config.private.ts`) rejects any `git push`. Tests that write to Github are mutation tests.
+- Tests must not depend on whose token runs them: CI may use a token from a different account than the one that authored the fixtures. Use `FIXTURE_AUTHOR` for the author of the fixture commits and `getAuthenticatedUser()` for the token's user (`src/test/helpers/github-user.ts`). `runBackportViaCli` passes `--author=<FIXTURE_AUTHOR>` unless the args set `--author` or `--all`.
+- `src/test/setupFiles/github-preflight.ts` checks the token and the GraphQL rate limit once before a run, and fails the run with one message when either is a problem.
+- The live tiers do not retry failed tests: most suites fetch in `beforeAll`, which a retry does not run again, and retries spend rate limit. The API clients already retry transient Github errors.
+- Mutation tests clean up what earlier runs left behind at the start (see `src/test/helpers/github-fixture-repos.ts`), so a failed cleanup does not break the next run. Assert on the branches and pull requests a test creates, not on the full list in a repo.
 
 ## Lint and format
 

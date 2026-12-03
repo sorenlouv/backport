@@ -28,6 +28,7 @@ describe('entrypoint.module', () => {
             githubToken,
             pullNumber: 12,
             targetBranches: ['7.x'],
+            dryRun: true,
             workdir: sandboxPath,
           },
         });
@@ -101,6 +102,7 @@ describe('entrypoint.module', () => {
             pullNumber: 1,
             repoName: 'repo-with-invalid-target-branch-label',
             repoOwner: 'backport-org',
+            dryRun: true,
             workdir: sandboxPath,
           },
         });
@@ -128,6 +130,7 @@ describe('entrypoint.module', () => {
             interactive: false,
             githubToken,
             pullNumber: 12,
+            dryRun: true,
             workdir: sandboxPath,
           },
         });

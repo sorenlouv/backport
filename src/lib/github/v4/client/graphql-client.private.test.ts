@@ -67,8 +67,9 @@ describe('graphqlClient', () => {
       expect(result.statusCode).toBe(200);
     });
 
-    it('includes x-oauth-scopes headers', () => {
-      expect(result.responseHeaders?.get('x-oauth-scopes')).toContain('repo');
+    // the token scope check reads `x-oauth-scopes`, which Github only sends for classic tokens
+    it('includes the response headers', () => {
+      expect(result.responseHeaders?.get('x-github-request-id')).toBeTruthy();
     });
   });
 
@@ -117,8 +118,9 @@ describe('graphqlClient', () => {
       );
     });
 
-    it('includes x-oauth-scopes headers', () => {
-      expect(result.responseHeaders?.get('x-oauth-scopes')).toContain('repo');
+    // the token scope check reads `x-oauth-scopes`, which Github only sends for classic tokens
+    it('includes the response headers', () => {
+      expect(result.responseHeaders?.get('x-github-request-id')).toBeTruthy();
     });
   });
 });

@@ -484,6 +484,29 @@ describe('backportRun with real git', () => {
     });
   });
 
+  describe('when `sourceBranch` does not exist', () => {
+    beforeEach(setup);
+    afterEach(teardown);
+
+    // the source branch is checked out after the push, to clean up the backport branch
+    it('fails with an unhandled error for the target branch', async () => {
+      const api = mockGithubApi(cleanCommit);
+      const response = await runBackport(cleanCommit, { sourceBranch: 'foo' });
+
+      expect(response.results).toEqual([
+        expect.objectContaining({
+          status: 'error',
+          targetBranch: '7.x',
+          errorCode: 'unhandled-exception',
+          errorMessage: expect.stringContaining(
+            "error: pathspec 'foo' did not match any file(s) known to git",
+          ),
+        }),
+      ]);
+      expect(api.createPullRequestCalls).toHaveLength(0);
+    });
+  });
+
   describe('when `dryRun` is enabled', () => {
     beforeEach(setup);
     afterEach(teardown);

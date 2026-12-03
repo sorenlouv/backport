@@ -3,6 +3,11 @@ import { Octokit } from '@octokit/rest';
 import type { ValidConfigOptions } from '../../../options/options.js';
 import { createOptions } from '../../../test/factories.js';
 import { getDevGithubToken } from '../../../test/helpers/get-dev-github-token.js';
+import {
+  closeOpenPullRequests,
+  deleteBranchIfExists,
+  listBranchNames,
+} from '../../../test/helpers/github-fixture-repos.js';
 import type { BackportError } from '../../backport-error.js';
 import type { PullRequestPayload } from '../v3/create-pull-request/create-pull-request.js';
 import { createPullRequest } from '../v3/create-pull-request/create-pull-request.js';
@@ -16,9 +21,14 @@ import { fetchPullRequestAutoMergeMethod } from './fetch-pull-request-auto-merge
 const TEST_REPO_OWNER = 'backport-org';
 const TEST_REPO_NAME = 'repo-with-auto-merge-enabled';
 const INITIAL_SHA = '70aa879411e95b6662f8ddcb80a944fc4444579f';
+// the branches this test creates, and the pull requests from them
+const TEST_BRANCH_PREFIX = 'test-';
 const githubToken = getDevGithubToken();
 
-vi.setConfig({ testTimeout: 20_000 });
+vi.setConfig({ testTimeout: 20_000, hookTimeout: 60_000 });
+
+// Github applies auto-merge changes asynchronously, so reading them back right away may return the previous state
+const POLL_OPTIONS = { timeout: 10_000, interval: 1000 };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -106,18 +116,20 @@ async function createPr({
   return number;
 }
 
-async function deleteBranch({
-  octokit,
-  branchName,
-}: {
-  octokit: Octokit;
-  branchName: string;
-}) {
-  await octokit.git.deleteRef({
-    owner: TEST_REPO_OWNER,
-    repo: TEST_REPO_NAME,
-    ref: `heads/${branchName}`,
+// Removes the pull requests and branches of earlier runs that failed before cleaning up
+async function removeLeftovers(octokit: Octokit) {
+  const repo = { owner: TEST_REPO_OWNER, repo: TEST_REPO_NAME };
+  await closeOpenPullRequests(octokit, {
+    ...repo,
+    isLeftover: (pull) => pull.head.ref.startsWith(TEST_BRANCH_PREFIX),
   });
+
+  const branches = await listBranchNames(octokit, repo);
+  for (const branch of branches.filter((name) =>
+    name.startsWith(TEST_BRANCH_PREFIX),
+  )) {
+    await deleteBranchIfExists(octokit, { ...repo, branch });
+  }
 }
 
 async function createBranch({
@@ -157,52 +169,82 @@ async function addCommit(octokit: Octokit) {
   return sha;
 }
 
-describe('enablePullRequestAutoMerge', () => {
-  describe('create a PR and enable auto-merge against "approvals-required-branch"', () => {
-    let pr: number;
-    let branchName: string;
-    let octokit: Octokit;
-    let options: ValidConfigOptions;
+/**
+ * Creates a branch with a new commit and a pull request from it to `baseBranch` before the tests of the enclosing describe block,
+ * and closes the pull request and deletes the branch after them. What is left behind when that fails is removed by the next run's `removeLeftovers`.
+ * Returns a getter for the pull request number.
+ */
+function setUpTestPullRequest({
+  octokit,
+  options,
+  baseBranch,
+}: {
+  octokit: Octokit;
+  options: ValidConfigOptions;
+  baseBranch: string;
+}) {
+  let pr: number | undefined;
+  let branchName: string | undefined;
 
-    beforeAll(async () => {
-      const randomString = crypto.randomBytes(4).toString('hex');
-      branchName = `test-${randomString}`;
+  beforeAll(async () => {
+    await resetReference(octokit);
+    branchName = `${TEST_BRANCH_PREFIX}${crypto.randomBytes(4).toString('hex')}`;
+    const sha = await addCommit(octokit);
+    await createBranch({ octokit, branchName, sha });
+    pr = await createPr({ options, headBranch: branchName, baseBranch });
+  });
 
-      options = createOptions({
-        githubToken,
-        interactive: false,
-        repoOwner: TEST_REPO_OWNER,
-        repoName: TEST_REPO_NAME,
-      });
-
-      octokit = new Octokit({ auth: githubToken });
-      await resetReference(octokit);
-
-      const sha = await addCommit(octokit);
-      await createBranch({ octokit, branchName, sha });
-      pr = await createPr({
-        options,
-        headBranch: branchName,
-        baseBranch: 'approvals-required-branch',
-      });
-    });
-
-    // cleanup
-    afterAll(async () => {
+  afterAll(async () => {
+    if (pr !== undefined) {
       await closePr({ octokit, pr });
-      await deleteBranch({ octokit, branchName });
-      await resetReference(octokit);
+    }
+    if (branchName !== undefined) {
+      await deleteBranchIfExists(octokit, {
+        owner: TEST_REPO_OWNER,
+        repo: TEST_REPO_NAME,
+        branch: branchName,
+      });
+    }
+    await resetReference(octokit);
+  });
+
+  return function getPr() {
+    if (pr === undefined) {
+      throw new Error('The test pull request was not created');
+    }
+    return pr;
+  };
+}
+
+describe('enablePullRequestAutoMerge', () => {
+  const octokit = new Octokit({ auth: githubToken });
+  const options: ValidConfigOptions = createOptions({
+    githubToken,
+    interactive: false,
+    repoOwner: TEST_REPO_OWNER,
+    repoName: TEST_REPO_NAME,
+  });
+
+  beforeAll(async () => {
+    await removeLeftovers(octokit);
+  });
+
+  describe('create a PR and enable auto-merge against "approvals-required-branch"', () => {
+    const getPr = setUpTestPullRequest({
+      octokit,
+      options,
+      baseBranch: 'approvals-required-branch',
     });
 
     // reset auto-merge state between runs
     afterEach(async () => {
-      await disablePullRequestAutoMerge(options, pr);
+      await disablePullRequestAutoMerge(options, getPr());
     });
 
     it('should initially have auto-merge disabled', async () => {
       const autoMergeMethod = await fetchPullRequestAutoMergeMethod(
         options,
-        pr,
+        getPr(),
       );
       expect(autoMergeMethod).toBe(undefined);
     });
@@ -210,107 +252,70 @@ describe('enablePullRequestAutoMerge', () => {
     it('should enable auto-merge via merge', async () => {
       await enablePullRequestAutoMerge(
         { ...options, autoMergeMethod: 'merge' },
-        pr,
+        getPr(),
       );
 
-      // ensure Github API reflects the change before querying
-      await sleep(100);
-
-      const autoMergeMethod = await fetchPullRequestAutoMergeMethod(
-        options,
-        pr,
-      );
-      expect(autoMergeMethod).toBe('MERGE');
+      await expect
+        .poll(
+          () => fetchPullRequestAutoMergeMethod(options, getPr()),
+          POLL_OPTIONS,
+        )
+        .toBe('MERGE');
     });
 
     it('should fail when enabling auto-merge via rebase because it is disallowed', async () => {
-      let errorMessage;
-      let isMissingStatusChecks;
-
+      let error: BackportError | undefined;
       try {
         await enablePullRequestAutoMerge(
           { ...options, autoMergeMethod: 'rebase' },
-          pr,
+          getPr(),
         );
-      } catch (error) {
-        const err = error as BackportError;
-        isMissingStatusChecks =
-          err.errorContext.code === 'auto-merge-not-available-exception';
-        errorMessage = err.message;
+      } catch (error_) {
+        error = error_ as BackportError;
       }
 
-      expect(isMissingStatusChecks).toBe(false);
-      expect(errorMessage).toMatchInlineSnapshot(
+      expect(error?.errorContext.code).not.toBe(
+        'auto-merge-not-available-exception',
+      );
+      expect(error?.message).toMatchInlineSnapshot(
         `"[GraphQL] Merge method rebase merging is not allowed on this repository"`,
       );
 
-      // ensure Github API reflects the change before querying
-      await sleep(100);
-
-      const autoMergeMethod = await fetchPullRequestAutoMergeMethod(
-        options,
-        pr,
-      );
-      expect(autoMergeMethod).toBe(undefined);
+      // the previous test's auto-merge is disabled after it, which Github may not reflect yet
+      await expect
+        .poll(
+          () => fetchPullRequestAutoMergeMethod(options, getPr()),
+          POLL_OPTIONS,
+        )
+        .toBe(undefined);
     });
 
     it('should enable auto-merge via squash', async () => {
       await enablePullRequestAutoMerge(
         { ...options, autoMergeMethod: 'squash' },
-        pr,
+        getPr(),
       );
 
-      // ensure Github API reflects the change before querying
-      await sleep(100);
-
-      const autoMergeMethod = await fetchPullRequestAutoMergeMethod(
-        options,
-        pr,
-      );
-      expect(autoMergeMethod).toBe('SQUASH');
+      await expect
+        .poll(
+          () => fetchPullRequestAutoMergeMethod(options, getPr()),
+          POLL_OPTIONS,
+        )
+        .toBe('SQUASH');
     });
   });
 
   describe('when creating a PR against "no-checks-required-branch"', () => {
-    let pr: number;
-    let branchName: string;
-    let octokit: Octokit;
-    let options: ValidConfigOptions;
-
-    beforeAll(async () => {
-      const randomString = crypto.randomBytes(4).toString('hex');
-      branchName = `test-${randomString}`;
-
-      options = createOptions({
-        githubToken,
-        interactive: false,
-        repoOwner: TEST_REPO_OWNER,
-        repoName: TEST_REPO_NAME,
-      });
-
-      octokit = new Octokit({ auth: githubToken });
-      await resetReference(octokit);
-
-      const sha = await addCommit(octokit);
-      await createBranch({ octokit, branchName, sha });
-      pr = await createPr({
-        options,
-        headBranch: branchName,
-        baseBranch: 'no-checks-required-branch',
-      });
-    });
-
-    // cleanup
-    afterAll(async () => {
-      await closePr({ octokit, pr });
-      await deleteBranch({ octokit, branchName });
-      await resetReference(octokit);
+    const getPr = setUpTestPullRequest({
+      octokit,
+      options,
+      baseBranch: 'no-checks-required-branch',
     });
 
     // Runs first, before anything reads the pull request: backport enables auto-merge right after it creates the pull request.
     // Until Github has computed the merge state it answers that the branch has no protection rules, after that that the pull request can be merged.
     it('should not be possible to enable auto-merge right after the pull request is created', async () => {
-      const error = await getEnableAutoMergeError(options, pr);
+      const error = await getEnableAutoMergeError(options, getPr());
 
       expect(error?.message).toMatch(
         /^\[GraphQL\] Pull request (Protected branch rules not configured for this branch|Pull request is in clean status)$/,
@@ -319,9 +324,9 @@ describe('enablePullRequestAutoMerge', () => {
     });
 
     it('should not be possible to enable auto-merge when the pull request can be merged', async () => {
-      expect(await waitForMergeState(octokit, pr)).toBe('CLEAN');
+      expect(await waitForMergeState(octokit, getPr())).toBe('CLEAN');
 
-      const error = await getEnableAutoMergeError(options, pr);
+      const error = await getEnableAutoMergeError(options, getPr());
 
       expect(error?.message).toMatchInlineSnapshot(
         `"[GraphQL] Pull request Pull request is in clean status"`,
@@ -331,48 +336,19 @@ describe('enablePullRequestAutoMerge', () => {
   });
 
   describe('when creating a PR against "status-checks-required-branch"', () => {
-    let pr: number;
-    let branchName: string;
-    let octokit: Octokit;
-    let options: ValidConfigOptions;
-
-    beforeAll(async () => {
-      const randomString = crypto.randomBytes(4).toString('hex');
-      branchName = `test-${randomString}`;
-
-      options = createOptions({
-        githubToken,
-        interactive: false,
-        repoOwner: TEST_REPO_OWNER,
-        repoName: TEST_REPO_NAME,
-      });
-
-      octokit = new Octokit({ auth: githubToken });
-      await resetReference(octokit);
-
-      const sha = await addCommit(octokit);
-      await createBranch({ octokit, branchName, sha });
-      pr = await createPr({
-        options,
-        headBranch: branchName,
-        baseBranch: 'status-checks-required-branch',
-      });
-    });
-
-    // cleanup
-    afterAll(async () => {
-      await closePr({ octokit, pr });
-      await deleteBranch({ octokit, branchName });
-      await resetReference(octokit);
+    const getPr = setUpTestPullRequest({
+      octokit,
+      options,
+      baseBranch: 'status-checks-required-branch',
     });
 
     // The branch requires status checks, but none are configured, so the pull request can be merged right away.
     // Right after the pull request is created Github still accepts auto-merge, and then merges the pull request into the branch.
     // So the test waits until Github has computed the merge state.
     it('should not be possible to enable auto-merge when the pull request can be merged', async () => {
-      expect(await waitForMergeState(octokit, pr)).toBe('CLEAN');
+      expect(await waitForMergeState(octokit, getPr())).toBe('CLEAN');
 
-      const error = await getEnableAutoMergeError(options, pr);
+      const error = await getEnableAutoMergeError(options, getPr());
 
       expect(error?.message).toMatchInlineSnapshot(
         `"[GraphQL] Pull request Pull request is in clean status"`,
@@ -381,7 +357,7 @@ describe('enablePullRequestAutoMerge', () => {
 
       const autoMergeMethod = await fetchPullRequestAutoMergeMethod(
         options,
-        pr,
+        getPr(),
       );
       expect(autoMergeMethod).toBe(undefined);
     });

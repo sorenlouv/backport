@@ -45,14 +45,13 @@ describe('non interactive (json) error handling', () => {
       `--github-token=${githubToken}`,
     ]);
 
-    expect(code).toBe(0);
     const backportResult = JSON.parse(output) as BackportResponse;
-    const error = backportResult.results[0] as ErrorResult;
-    expect(error.status).toBe('error');
-    expect(error.errorCode).toBe('no-branches-exception');
-    expect(error.errorMessage).toBe(
-      'There are no branches to backport to. Aborting.',
-    );
+    expect(backportResult.results[0]).toMatchObject({
+      status: 'error',
+      errorCode: 'no-branches-exception',
+      errorMessage: 'There are no branches to backport to. Aborting.',
+    });
+    expect(code).toBe(0);
   });
 
   it(`when target branch and branch label mapping are missing`, async () => {
@@ -124,13 +123,10 @@ describe('non interactive (json) error handling', () => {
     // the backport to the target branch failed
     expect(code).toBe(1);
     const backportResult = JSON.parse(output) as BackportResponse;
-    const error = backportResult
-      .results[0] as ErrorResult<'invalid-branch-exception'>;
-    expect(error.status).toBe('error');
-    expect(error.errorCode).toBe('invalid-branch-exception');
-    expect(error.errorContext).toEqual({
-      code: 'invalid-branch-exception',
-      branchName: 'foobar',
+    expect(backportResult.results[0]).toMatchObject({
+      status: 'error',
+      errorCode: 'invalid-branch-exception',
+      errorContext: { code: 'invalid-branch-exception', branchName: 'foobar' },
     });
   });
 
@@ -144,13 +140,13 @@ describe('non interactive (json) error handling', () => {
     ]);
 
     const backportResult = JSON.parse(output) as BackportResponse;
-    const error = backportResult
-      .results[0] as ErrorResult<'invalid-branch-exception'>;
-    expect(error.status).toBe('error');
-    expect(error.errorCode).toBe('invalid-branch-exception');
-    expect(error.errorContext).toEqual({
-      code: 'invalid-branch-exception',
-      branchName: '--foo bar',
+    expect(backportResult.results[0]).toMatchObject({
+      status: 'error',
+      errorCode: 'invalid-branch-exception',
+      errorContext: {
+        code: 'invalid-branch-exception',
+        branchName: '--foo bar',
+      },
     });
   });
 
@@ -178,33 +174,15 @@ describe('non interactive (json) error handling', () => {
       '--pr=12',
       '--branch=7.x',
       `--github-token=${githubToken}`,
+      '--dry-run',
     ]);
 
     const backportResult = JSON.parse(output) as BackportResponse;
-    const error = backportResult
-      .results[0] as ErrorResult<'merge-conflict-exception'>;
-    expect(error.status).toBe('error');
-    expect(error.errorContext?.conflictingFiles).toEqual(['la-liga.md']);
-  });
-
-  it('when `--source-branch` is invalid', async () => {
-    const { output } = await runBackportViaCli([
-      '--json',
-      '--repo=backport-org/backport-e2e',
-      '--pr=9',
-      '--branch=7.x',
-      '--source-branch=foo',
-      `--github-token=${githubToken}`,
-    ]);
-
-    const backportResult = JSON.parse(output) as BackportResponse;
-    const error = backportResult.results[0] as ErrorResult;
-    expect(error.status).toBe('error');
-    expect(error.errorCode).toBe('unhandled-exception');
-    expect(error.targetBranch).toBe('7.x');
-    expect(error.errorMessage).toContain(
-      "error: pathspec 'foo' did not match any file(s) known to git",
-    );
+    expect(backportResult.results[0]).toMatchObject({
+      status: 'error',
+      errorCode: 'merge-conflict-exception',
+      errorContext: { conflictingFiles: ['la-liga.md'] },
+    });
   });
 
   it('when attempting to backport unmerged PR', async () => {
@@ -216,10 +194,11 @@ describe('non interactive (json) error handling', () => {
     ]);
 
     const backportResult = JSON.parse(output) as BackportResponse;
-    const error = backportResult.results[0] as ErrorResult;
-    expect(error.status).toBe('error');
-    expect(error.errorCode).toBe('pr-not-merged-exception');
-    expect(error.errorMessage).toBe('The PR #12 is not merged');
+    expect(backportResult.results[0]).toMatchObject({
+      status: 'error',
+      errorCode: 'pr-not-merged-exception',
+      errorMessage: 'The PR #12 is not merged',
+    });
   });
 });
 

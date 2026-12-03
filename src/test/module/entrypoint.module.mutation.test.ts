@@ -1,8 +1,14 @@
 import { Octokit } from '@octokit/rest';
-import type { BackportResponse, SuccessResult } from '../../entrypoint.api.js';
+import type { BackportResponse } from '../../entrypoint.api.js';
 import { backportRun } from '../../entrypoint.api.js';
 import { getShortSha } from '../../lib/github/commit-formatters.js';
 import { getDevGithubToken } from '../helpers/get-dev-github-token.js';
+import {
+  deleteBranchIfExists,
+  getSuccessResult,
+  listBranchNames,
+} from '../helpers/github-fixture-repos.js';
+import { getAuthenticatedUser } from '../helpers/github-user.js';
 import { getSandboxPath, resetSandbox } from '../helpers/sandbox.js';
 
 vi.unmock('find-up');
@@ -16,7 +22,9 @@ const sandboxPath = getSandboxPath({ filename: import.meta.filename });
 // repo
 const REPO_OWNER = 'backport-org';
 const REPO_NAME = 'integration-test';
-const AUTHOR = 'sorenlouv';
+
+// In fork mode, backport pushes to the authenticated user's fork, which must exist
+const FORK_OWNER = getAuthenticatedUser();
 
 // commit 1
 const COMMIT_SHA_1 = '5bf29b7d847ea3dbde9280448f0f62ad0f22d3ad';
@@ -36,7 +44,7 @@ describe('entrypoint.module', () => {
     let pullRequestResponse: Awaited<ReturnType<typeof octokit.pulls.get>>;
 
     beforeAll(async () => {
-      await resetState(githubToken);
+      await resetState();
       res = await backportRun({
         options: {
           workdir: sandboxPath,
@@ -48,8 +56,7 @@ describe('entrypoint.module', () => {
         },
       });
 
-      const pullRequestNumber = (res.results[0] as SuccessResult)
-        .pullRequestNumber;
+      const { pullRequestNumber } = getSuccessResult(res.results[0]);
 
       pullRequestResponse = await octokit.pulls.get({
         owner: REPO_OWNER,
@@ -112,7 +119,7 @@ describe('entrypoint.module', () => {
 
     it('pull request: head branch is in fork repo', () => {
       expect(pullRequestResponse.data.head.label).toEqual(
-        `sorenlouv:${BRANCH_WITH_ONE_COMMIT}`,
+        `${FORK_OWNER}:${BRANCH_WITH_ONE_COMMIT}`,
       );
     });
 
@@ -120,26 +127,13 @@ describe('entrypoint.module', () => {
       expect(pullRequestResponse.data.base.label).toEqual('backport-org:7.x');
     });
 
-    it('does not create any new branches in origin (backport-org/integration-test)', async () => {
-      const branches = await getBranchesOnGithub({
-        githubToken,
-        repoOwner: REPO_OWNER,
-        repoName: REPO_NAME,
-      });
-      expect(branches.map((b) => b.name)).toEqual(['7.x', 'master']);
+    it('does not create a backport branch in origin (backport-org/integration-test)', async () => {
+      expect(await getBackportBranches(REPO_OWNER)).toEqual([]);
     });
 
-    it('creates a branch in the fork (sorenlouv/integration-test)', async () => {
-      const branches = await getBranchesOnGithub({
-        githubToken,
-        repoOwner: AUTHOR,
-        repoName: REPO_NAME,
-      });
-
-      expect(branches.map((b) => b.name)).toEqual([
-        '7.x',
+    it('creates the backport branch in the fork', async () => {
+      expect(await getBackportBranches(FORK_OWNER)).toEqual([
         BRANCH_WITH_ONE_COMMIT,
-        'master',
       ]);
     });
   });
@@ -149,7 +143,7 @@ describe('entrypoint.module', () => {
     let pullRequestResponse: Awaited<ReturnType<typeof octokit.pulls.get>>;
 
     beforeAll(async () => {
-      await resetState(githubToken);
+      await resetState();
       res = await backportRun({
         options: {
           workdir: sandboxPath,
@@ -161,8 +155,7 @@ describe('entrypoint.module', () => {
         },
       });
 
-      const pullRequestNumber = (res.results[0] as SuccessResult)
-        .pullRequestNumber;
+      const { pullRequestNumber } = getSuccessResult(res.results[0]);
 
       pullRequestResponse = await octokit.pulls.get({
         owner: REPO_OWNER,
@@ -240,7 +233,7 @@ describe('entrypoint.module', () => {
 
     it('pull request: head branch contains both commits in name', () => {
       expect(pullRequestResponse.data.head.label).toEqual(
-        `sorenlouv:${BRANCH_WITH_TWO_COMMITS}`,
+        `${FORK_OWNER}:${BRANCH_WITH_TWO_COMMITS}`,
       );
     });
 
@@ -254,7 +247,7 @@ describe('entrypoint.module', () => {
     let pullRequestResponse: Awaited<ReturnType<typeof octokit.pulls.get>>;
 
     beforeAll(async () => {
-      await resetState(githubToken);
+      await resetState();
       res = await backportRun({
         options: {
           fork: false,
@@ -267,8 +260,7 @@ describe('entrypoint.module', () => {
         },
       });
 
-      const pullRequestNumber = (res.results[0] as SuccessResult)
-        .pullRequestNumber;
+      const { pullRequestNumber } = getSuccessResult(res.results[0]);
 
       pullRequestResponse = await octokit.pulls.get({
         owner: REPO_OWNER,
@@ -335,128 +327,33 @@ describe('entrypoint.module', () => {
       });
     });
 
-    it('creates a new branch in origin (backport-org/integration-test)', async () => {
-      const branches = await getBranchesOnGithub({
-        githubToken,
-        repoOwner: REPO_OWNER,
-        repoName: REPO_NAME,
-      });
-      expect(branches.map((b) => b.name)).toEqual([
-        '7.x',
+    it('creates the backport branch in origin (backport-org/integration-test)', async () => {
+      expect(await getBackportBranches(REPO_OWNER)).toEqual([
         BRANCH_WITH_ONE_COMMIT,
-        'master',
       ]);
     });
 
-    it('does not create branches in the fork (sorenlouv/integration-test)', async () => {
-      const branches = await getBranchesOnGithub({
-        githubToken,
-        repoOwner: AUTHOR,
-        repoName: REPO_NAME,
-      });
-      expect(branches.map((b) => b.name)).toEqual(['7.x', 'master']);
+    it('does not create a backport branch in the fork', async () => {
+      expect(await getBackportBranches(FORK_OWNER)).toEqual([]);
     });
   });
 });
 
-async function getBranchesOnGithub({
-  githubToken,
-  repoOwner,
-  repoName,
-}: {
-  githubToken: string;
-  repoOwner: string;
-  repoName: string;
-}) {
-  const octokit = new Octokit({
-    auth: githubToken,
-  });
-
-  const res = await octokit.repos.listBranches({
-    owner: repoOwner,
-    repo: repoName,
-  });
-
-  return res.data;
+// Only the branches backport creates, so that other branches in the repos do not affect the tests
+async function getBackportBranches(owner: string) {
+  const names = await listBranchNames(octokit, { owner, repo: REPO_NAME });
+  return names.filter((name) => name.startsWith('backport/'));
 }
 
-async function deleteBranchOnGithub({
-  githubToken,
-  repoOwner,
-  repoName,
-  branchName,
-}: {
-  githubToken: string;
-  repoOwner: string;
-  repoName: string;
-  branchName: string;
-}) {
-  try {
-    const octokit = new Octokit({
-      auth: githubToken,
-    });
-
-    const opts = {
-      owner: repoOwner,
-      repo: repoName,
-      ref: `heads/${branchName}`,
-    };
-
-    const res = await octokit.git.deleteRef(opts);
-
-    return res.data;
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      error.message === 'Reference does not exist'
-    ) {
-      return;
+// Deletes the branches that previous runs created, in origin and in the fork.
+// Deleting the head branch of a pull request also closes the pull request.
+async function resetState() {
+  for (const owner of [REPO_OWNER, FORK_OWNER]) {
+    const names = await listBranchNames(octokit, { owner, repo: REPO_NAME });
+    for (const branch of names.filter((n) => n !== 'master' && n !== '7.x')) {
+      await deleteBranchIfExists(octokit, { owner, repo: REPO_NAME, branch });
     }
-
-    throw error;
   }
-}
-
-async function resetState(githubToken: string) {
-  const ownerBranches = await getBranchesOnGithub({
-    githubToken,
-    repoOwner: REPO_OWNER,
-    repoName: REPO_NAME,
-  });
-
-  // delete all branches except master and 7.x
-  await Promise.all(
-    ownerBranches
-      .filter((b) => b.name !== 'master' && b.name !== '7.x')
-      .map((b) => {
-        return deleteBranchOnGithub({
-          githubToken,
-          repoOwner: REPO_OWNER,
-          repoName: REPO_NAME,
-          branchName: b.name,
-        });
-      }),
-  );
-
-  const forkBranches = await getBranchesOnGithub({
-    githubToken,
-    repoOwner: AUTHOR,
-    repoName: REPO_NAME,
-  });
-
-  // delete all branches except master and 7.x
-  await Promise.all(
-    forkBranches
-      .filter((b) => b.name !== 'master' && b.name !== '7.x')
-      .map((b) => {
-        return deleteBranchOnGithub({
-          githubToken,
-          repoOwner: AUTHOR,
-          repoName: REPO_NAME,
-          branchName: b.name,
-        });
-      }),
-  );
 
   await resetSandbox(sandboxPath);
 }
