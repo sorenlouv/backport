@@ -5,6 +5,7 @@ import { redactGithubToken } from '../../redact-github-token.js';
 import type { BackportResponse } from '../../run-sequentially.js';
 import { getFirstLine } from '../commit-formatters.js';
 import { createOctokitClient, retryOctokitRequest } from './octokit-client.js';
+import { getStatusCommentMarker } from './status-comment-data.js';
 
 export async function createStatusComment({
   options,
@@ -99,7 +100,13 @@ export function getCommentBody({
     return;
   }
 
-  const packageVersionSection = `\n<!--- Backport version: ${getPackageVersion()} -->`;
+  // not rendered: the backport version, and the results for tools that read the comment (see `parseStatusComment`)
+  const statusCommentMarker = getStatusCommentMarker({
+    backportVersion: getPackageVersion(),
+    sourcePullRequestNumber: pullNumber,
+    results,
+  });
+  const hiddenSection = `\n<!--- Backport version: ${getPackageVersion()} -->\n${statusCommentMarker}`;
   const manualBackportCommand = `\n### Manual backport\nTo create the backport manually run:\n\`\`\`\n${options.backportBinary} --pr ${pullNumber}\n\`\`\`\n`;
 
   const linkToGithubActionLogs = options.githubActionRunId
@@ -110,7 +117,7 @@ export function getCommentBody({
   if (isAborted) {
     return `## ⚪ Backport skipped
 The pull request was not backported as there were no branches to backport to. If this is a mistake, please apply the desired version labels or run the backport tool manually.
-${manualBackportCommand}${questionsAndLinkToBackport}${packageVersionSection}`;
+${manualBackportCommand}${questionsAndLinkToBackport}${hiddenSection}`;
   }
 
   if (isPreLoopError && results[0].status === 'error') {
@@ -118,7 +125,7 @@ ${manualBackportCommand}${questionsAndLinkToBackport}${packageVersionSection}`;
     return `## 💔 Backport failed
 The pull request could not be backported due to the following error:
 \`${errorMessage}\`
-${manualBackportCommand}${questionsAndLinkToBackport}${packageVersionSection}`;
+${manualBackportCommand}${questionsAndLinkToBackport}${hiddenSection}`;
   }
 
   const tableBody = results
@@ -194,5 +201,5 @@ ${manualBackportCommand}${questionsAndLinkToBackport}${packageVersionSection}`;
     ? ''
     : manualBackportCommand;
 
-  return `${header}${table}${autoMergeMessage}${backportPRCommandMessage}${questionsAndLinkToBackport}${packageVersionSection}`;
+  return `${header}${table}${autoMergeMessage}${backportPRCommandMessage}${questionsAndLinkToBackport}${hiddenSection}`;
 }

@@ -81,3 +81,41 @@ const commits = await getCommits({
 }]
 */
 ```
+
+### `parseStatusComment(commentBody)`
+
+Read the results from a status comment that backport posted on the source pull request (see [`publishStatusCommentOnSuccess`](configuration.md#publishstatuscommentonabort--publishstatuscommentonfailure--publishstatuscommentonsuccess)). The comment contains them as JSON in an HTML comment, which is not rendered. Returns `undefined` for a comment without that data, such as one posted by a version of backport that did not add it.
+
+Anyone who can comment on the pull request can post a comment that contains the same data, so check who posted the comment before relying on it.
+
+**Example:**
+
+```ts
+import { parseStatusComment } from 'backport';
+
+const data = parseStatusComment(comment.body);
+
+/*
+{
+  version: 1,
+  backportVersion: '12.2.0',
+  sourcePullRequestNumber: 121633,
+  results: [
+    {
+      status: 'success',
+      targetBranch: '8.x',
+      pullRequestNumber: 121643,
+      pullRequestUrl: 'https://github.com/elastic/kibana/pull/121643'
+    },
+    {
+      status: 'error',
+      targetBranch: '8.19',
+      errorCode: 'merge-conflict-exception',
+      errorMessage: 'Commit could not be cherrypicked due to conflicts in: src/index.ts'
+    }
+  ]
+}
+*/
+```
+
+`errorMessage` is omitted for an unhandled exception, as it is in the rendered comment. `targetBranch` is omitted for an error that happened before a target branch was processed.
