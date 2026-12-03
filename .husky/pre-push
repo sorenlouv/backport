@@ -1,2 +1,2 @@
 npm run graphql:validate
-npx tsc -p tsconfig.eslint.json --noEmit
+npx tsc --noEmit

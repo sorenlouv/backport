@@ -36,6 +36,12 @@ Test conventions:
 - Unit tests must not load the real logger (it writes to `~/.backport`). It is mocked globally in `src/test/setupFiles/automatic-mocks.ts`.
 - Test-only fixtures and mocks live in `src/test/`, which is excluded from the published build.
 
+## Lint and format
+
+- `npm run lint` — `tsc --noEmit` (TypeScript 7), `oxlint` (with type-aware rules via `oxlint-tsgolint`) and `oxfmt --check`. `npm run lint:fix` applies fixes and formats.
+- Config: `.oxlintrc.json` and `.oxfmtrc.json`. There is no ESLint or Prettier; oxfmt's `sortImports` replaces `import/order`.
+- Unicorn rules are oxlint's native implementation, a subset of eslint-plugin-unicorn. A rule missing from `oxlint --rules` is not available; don't add eslint-plugin-unicorn back through `jsPlugins` (decided against: it more than doubles lint time).
+
 ## GraphQL
 
 GraphQL codegen config is in `scripts/codegen-config.ts`. Queries live inline as `graphql()` tagged templates in `src/lib/github/v4/`.

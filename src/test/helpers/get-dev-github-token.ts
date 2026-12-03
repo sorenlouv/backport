@@ -1,7 +1,7 @@
 import 'dotenv/config';
 
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
+  // oxlint-disable-next-line typescript/no-namespace
   namespace NodeJS {
     interface ProcessEnv {
       GITHUB_TOKEN?: string;

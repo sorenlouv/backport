@@ -522,10 +522,10 @@ function toISODate(optionName: string, value?: string) {
  */
 function transformCliArgs(rawArgs: ReturnType<typeof parseYargsOptions>) {
   const {
-    /* eslint-disable @typescript-eslint/no-unused-vars */
+    /* oxlint-disable no-unused-vars */
     $0,
     _,
-    /* eslint-enable @typescript-eslint/no-unused-vars */
+    /* oxlint-enable no-unused-vars */
 
     // cli-only flags that get transformed below
     multiple,

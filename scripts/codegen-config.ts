@@ -20,9 +20,8 @@ const config: CodegenConfig = {
       },
     },
   },
-  hooks: {
-    afterAllFileWrite: ['prettier --write'],
-  },
+  // No formatting hook: generated files are gitignored, and formatting them only
+  // bloats the published dist (and every bundle of it) with whitespace.
 };
 
 export default config;

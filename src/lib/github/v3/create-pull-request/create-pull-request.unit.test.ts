@@ -38,9 +38,7 @@ function mockCreatePullRequest(
   });
 }
 
-function mockExistingPullRequest(
-  node: { number: number; url: string } | undefined,
-) {
+function mockExistingPullRequest(node?: { number: number; url: string }) {
   return mockGraphqlRequest({
     operationName: 'ExistingPullRequest',
     body: {
@@ -136,7 +134,7 @@ describe('createPullRequest', () => {
 
     it('throws if there is no existing pull request', async () => {
       mockCreatePullRequest(422, validationError);
-      mockExistingPullRequest(undefined);
+      mockExistingPullRequest();
 
       await expect(createPullRequest({ options, prPayload })).rejects.toThrow(
         'Could not create pull request: A pull request already exists for sorenlouv:backport/7.x/pr-1. (Github v3)',
