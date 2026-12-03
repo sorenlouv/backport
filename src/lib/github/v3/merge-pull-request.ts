@@ -13,6 +13,8 @@ export function mergePullRequest(
       owner: options.repoOwner,
       repo: options.repoName,
       pull_number: pullNumber,
+      // the same method as auto-merge would use. Without it Github uses a merge commit, which repositories often do not allow
+      merge_method: options.autoMergeMethod,
     }),
   );
 }

@@ -9,7 +9,8 @@ export interface GitHubGraphQLError extends GraphQLError {
   extensions: { saml_failure?: boolean; type?: string; [key: string]: unknown };
   originalError:
     | ({
-        type?: 'NOT_FOUND';
+        // the error type Github sends, e.g. "NOT_FOUND" or "UNPROCESSABLE"
+        type?: string;
       } & GraphQLError['originalError'])
     | undefined;
 }
@@ -119,6 +120,12 @@ export async function graphqlRequest<TData, TVars>(
   },
   document: TypedDocumentNode<TData, TVars>,
   variables: TVars,
+  {
+    isExpectedError,
+  }: {
+    // Errors that the caller handles. They are logged at info level instead of error level.
+    isExpectedError?: (error: GitHubGraphQLError) => boolean;
+  } = {},
 ): Promise<OperationResultWithMeta<TData>> {
   const query = print(document);
   const opDef = document.definitions.find(
@@ -172,7 +179,7 @@ export async function graphqlRequest<TData, TVars>(
   if (json.errors?.length) {
     const graphQLErrors: GitHubGraphQLError[] = json.errors.map((e) => {
       const originalError = Object.assign(new Error(e.message), {
-        type: e.type as 'NOT_FOUND' | undefined,
+        type: e.type as string | undefined,
       });
       return new GraphQLError(e.message, {
         path: e.path,
@@ -184,7 +191,11 @@ export async function graphqlRequest<TData, TVars>(
       message: `[GraphQL] ${json.errors.at(0).message}`,
       graphQLErrors,
     };
-    logger.error(`GraphQL Error: ${error.message}`);
+    if (isExpectedError && graphQLErrors.every(isExpectedError)) {
+      logger.info(`GraphQL Error: ${error.message}`);
+    } else {
+      logger.error(`GraphQL Error: ${error.message}`);
+    }
     return { data: json.data, error, responseHeaders, statusCode };
   }
 
