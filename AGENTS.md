@@ -1,5 +1,11 @@
 # Agents
 
+## Landing changes
+
+`main` is protected: every change lands as a squash-merged PR, and merging it publishes a release to npm. This replaces the landing step of the global worktree workflow. Do not fast-forward the primary checkout (`~/dev/backport`) to your branch. The squash merge gives your work a new commit on `origin/main`, so a local fast-forward leaves the primary's `main` diverged from it, and only a hard reset recovers.
+
+Once the checks pass in your worktree, push the branch and open a PR (pushing needs the user's go-ahead). Give it exactly one `release:*` label and a Conventional Commits title: see "Release labels" and "Pull request titles" in `CONTRIBUTING.md`. Keep the worktree until the PR is merged, then remove it and its branch.
+
 ## Manual validation
 
 Use the `backport-org/backport-demo` repo for end-to-end CLI validation. You can commit and push to it, create PRs (via `gh` CLI), then run:
