@@ -1,4 +1,5 @@
 import { RequestError } from '@octokit/request-error';
+import type { ValidConfigOptions } from '../../options/options.js';
 import {
   cleanupFetchMock,
   mockGraphqlRequest,
@@ -6,6 +7,7 @@ import {
 } from '../../test/helpers/mock-fetch.js';
 import { retryRequest } from './retry-request.js';
 import { retryOctokitRequest } from './v3/octokit-client.js';
+import { disablePullRequestAutoMerge } from './v4/disable-pull-request-auto-merge.js';
 import { fetchAuthorId } from './v4/fetch-author-id.js';
 
 function requestError(status: number) {
@@ -130,6 +132,85 @@ describe('retrying GitHub requests', () => {
       expect(calls.map((c) => c.length)).toEqual([1, 1, 1]);
       expect(res).toMatchObject({
         error: { errorContext: { code: 'github-api-exception' } },
+      });
+    });
+
+    describe('when Github fails to execute the request and responds with "200 OK"', () => {
+      const transientError = {
+        errors: [
+          {
+            message:
+              'Something went wrong while executing your query on 2026-12-03T00:30:39Z. Please include `406E:73F1E` when reporting this issue.',
+          },
+        ],
+      };
+
+      it('retries a query', async () => {
+        const failedCalls = mockGraphqlRequest({
+          operationName: 'AuthorId',
+          body: transientError,
+        });
+        const successfulCalls = mockGraphqlRequest({
+          operationName: 'AuthorId',
+          body: { data: { user: { id: 'my-author-id' } } },
+        });
+
+        const res = await settle(fetchAuthorId(options));
+
+        expect(failedCalls).toHaveLength(1);
+        expect(successfulCalls).toHaveLength(1);
+        expect(res).toEqual({ value: 'my-author-id' });
+      });
+
+      it('reports the error when the query keeps failing', async () => {
+        const calls = [1, 2, 3].map(() =>
+          mockGraphqlRequest({
+            operationName: 'AuthorId',
+            body: transientError,
+          }),
+        );
+
+        const res = await settle(fetchAuthorId(options));
+
+        expect(calls.map((c) => c.length)).toEqual([1, 1, 1]);
+        expect(res).toMatchObject({
+          error: {
+            message: expect.stringContaining(
+              '[GraphQL] Something went wrong while executing your query',
+            ),
+          },
+        });
+      });
+
+      it('does not retry a mutation, because it may have been applied', async () => {
+        mockGraphqlRequest({
+          operationName: 'PullRequestId',
+          body: { data: { repository: { pullRequest: { id: 'my-pr-id' } } } },
+        });
+        const calls = mockGraphqlRequest({
+          operationName: 'DisablePullRequestAutoMerge',
+          body: transientError,
+        });
+
+        const res = await settle(
+          disablePullRequestAutoMerge(
+            {
+              ...options,
+              repoOwner: 'elastic',
+              repoName: 'kibana',
+            } as ValidConfigOptions,
+            1337,
+          ),
+        );
+
+        expect(calls).toHaveLength(1);
+        expect(res).toMatchObject({
+          error: {
+            message: expect.stringContaining(
+              '[GraphQL] Something went wrong while executing your query',
+            ),
+          },
+        });
       });
     });
 

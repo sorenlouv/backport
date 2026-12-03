@@ -1,6 +1,6 @@
 /** Low-level GraphQL client with retry logic (p-retry) for GitHub v4 API. */
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
-import { GraphQLError, print, Kind } from 'graphql';
+import { GraphQLError, print, Kind, OperationTypeNode } from 'graphql';
 import { logger } from '../../../logger.js';
 import { isRetryableStatusCode, retryRequest } from '../../retry-request.js';
 
@@ -21,29 +21,68 @@ export interface OperationResultWithMeta<Data = any> {
   statusCode: number | undefined;
 }
 
-class TransientResponseError extends Error {
+type ResponseBody<TData> = { data?: TData; errors?: any[] };
+type ParsedResponse<TData> = {
   response: Response;
-  constructor(response: Response) {
+  // `undefined` if the body is not JSON (e.g. the HTML page of a "502 Bad Gateway")
+  json: ResponseBody<TData> | undefined;
+};
+
+class TransientResponseError<TData> extends Error {
+  parsedResponse: ParsedResponse<TData>;
+  constructor(parsedResponse: ParsedResponse<TData>) {
+    const { response, json } = parsedResponse;
     super(
-      `GitHub GraphQL API returned ${response.status} ${response.statusText}`,
+      response.ok
+        ? `GitHub GraphQL API returned: ${json?.errors?.at(0)?.message}`
+        : `GitHub GraphQL API returned ${response.status} ${response.statusText}`,
     );
     this.name = 'TransientResponseError';
-    this.response = response;
+    this.parsedResponse = parsedResponse;
   }
 }
 
+// Github occasionally fails to execute a query and responds with "200 OK" and this error:
+// "Something went wrong while executing your query on <date>. Please include `<request id>` when reporting this issue."
+function hasTransientGraphqlError(json: ResponseBody<unknown> | undefined) {
+  return (
+    json?.errors?.some(
+      (error) =>
+        typeof error?.message === 'string' &&
+        error.message.startsWith(
+          'Something went wrong while executing your query',
+        ),
+    ) ?? false
+  );
+}
+
 // Retries transient server errors (5xx), rate limiting (429) and network failures.
-// If the server keeps failing, the last response is returned so the caller can report its status code.
-async function fetchWithRetry(doFetch: () => Promise<Response>) {
+// Queries are also retried when Github fails to execute them. Mutations are not, since they may have been applied.
+// If the server keeps failing, the last response is returned so the caller can report it.
+async function fetchWithRetry<TData>(
+  doFetch: () => Promise<Response>,
+  { isQuery }: { isQuery: boolean },
+): Promise<ParsedResponse<TData>> {
   try {
     return await retryRequest(
       async () => {
-        const res = await doFetch();
-        if (isRetryableStatusCode(res.status)) {
-          throw new TransientResponseError(res);
+        const response = await doFetch();
+
+        let json: ResponseBody<TData> | undefined;
+        try {
+          json = (await response.json()) as ResponseBody<TData>;
+        } catch {
+          // not JSON
         }
 
-        return res;
+        if (
+          isRetryableStatusCode(response.status) ||
+          (isQuery && hasTransientGraphqlError(json))
+        ) {
+          throw new TransientResponseError({ response, json });
+        }
+
+        return { response, json };
       },
       {
         name: 'GraphQL',
@@ -54,7 +93,7 @@ async function fetchWithRetry(doFetch: () => Promise<Response>) {
     );
   } catch (error) {
     if (error instanceof TransientResponseError) {
-      return error.response;
+      return (error as TransientResponseError<TData>).parsedResponse;
     }
     throw error;
   }
@@ -77,28 +116,30 @@ export async function graphqlRequest<TData, TVars>(
   );
   const operationName =
     opDef?.kind === Kind.OPERATION_DEFINITION ? opDef.name?.value : undefined;
+  const isQuery =
+    opDef?.kind === Kind.OPERATION_DEFINITION &&
+    opDef.operation === OperationTypeNode.QUERY;
 
   logger.verbose('Query:', query);
   logger.verbose('Variables:', variables);
 
-  const response = await fetchWithRetry(() =>
-    fetch(githubApiBaseUrlV4, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `bearer ${githubToken}`,
-      },
-      body: JSON.stringify({ query, variables, operationName }),
-    }),
+  const { response, json } = await fetchWithRetry<TData>(
+    () =>
+      fetch(githubApiBaseUrlV4, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `bearer ${githubToken}`,
+        },
+        body: JSON.stringify({ query, variables, operationName }),
+      }),
+    { isQuery },
   );
 
   const responseHeaders = response.headers;
   const statusCode = response.status;
 
-  let json: { data?: TData; errors?: any[] };
-  try {
-    json = (await response.json()) as typeof json;
-  } catch {
+  if (!json) {
     // Non-JSON response (e.g. 502 Bad Gateway HTML page)
     const error = {
       message: `[Network] ${response.statusText}`,
