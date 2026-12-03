@@ -40,7 +40,9 @@ export function getRuntimeArguments(
       nonInteractive === undefined && json === undefined
         ? base.interactive
         : !(nonInteractive === true || json === true),
-    logFilePath,
+    // the cli argument takes precedence over the option given when backport is used as a module
+    logFilePath:
+      typeof logFilePath === 'string' ? logFilePath : base.logFilePath,
     ls,
   };
 }

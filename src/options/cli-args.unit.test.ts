@@ -408,8 +408,31 @@ describe('getRuntimeArguments', () => {
     });
 
     it('--log-file-path flag', () => {
+      const { logFilePath } = getRuntimeArguments([
+        '--log-file-path',
+        '/tmp/cli.log',
+      ]);
+      expect(logFilePath).toEqual('/tmp/cli.log');
+    });
+
+    it('--log-file-path flag without a value is ignored', () => {
       const { logFilePath } = getRuntimeArguments(['--log-file-path']);
-      expect(logFilePath).toEqual(true);
+      expect(logFilePath).toEqual(undefined);
+    });
+
+    it('setting via module options', () => {
+      const { logFilePath } = getRuntimeArguments([], {
+        logFilePath: '/tmp/module.log',
+      });
+      expect(logFilePath).toEqual('/tmp/module.log');
+    });
+
+    it('the cli flag takes precedence over module options', () => {
+      const { logFilePath } = getRuntimeArguments(
+        ['--log-file-path', '/tmp/cli.log'],
+        { logFilePath: '/tmp/module.log' },
+      );
+      expect(logFilePath).toEqual('/tmp/cli.log');
     });
   });
 });

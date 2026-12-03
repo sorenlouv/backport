@@ -310,6 +310,31 @@ describe('backportRun with real git', () => {
     });
   });
 
+  describe('when the home directory is read-only', () => {
+    beforeEach(async () => {
+      await setup();
+      await fs.chmod(homePath, 0o555);
+    });
+
+    afterEach(async () => {
+      await fs.chmod(homePath, 0o755);
+      teardown();
+    });
+
+    it('backports without the global config when a `workdir` is given', async () => {
+      const api = mockGithubApi(cleanCommit);
+      const response = await runBackport(cleanCommit, {
+        workdir: path.join(sandboxPath, 'workdir'),
+      });
+
+      expect(response.results).toEqual([
+        expect.objectContaining({ status: 'success', targetBranch: '7.x' }),
+      ]);
+      expect(api.createPullRequestCalls).toHaveLength(1);
+      expect(await fs.readdir(homePath)).toEqual([]);
+    });
+  });
+
   describe('when `dryRun` is enabled', () => {
     beforeEach(setup);
     afterEach(teardown);

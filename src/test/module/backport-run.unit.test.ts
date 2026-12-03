@@ -13,6 +13,7 @@ import os from 'node:os';
 import type { BackportResponse } from '../../backport-run.js';
 import { backportRun } from '../../backport-run.js';
 import * as childProcess from '../../lib/child-process-promisified.js';
+import { initLogger } from '../../lib/logger.js';
 import * as setupRepoModule from '../../lib/setup-repo.js';
 import { mockConfigFiles } from '../helpers/mock-config-files.js';
 import {
@@ -236,6 +237,19 @@ describe('backportRun integration', () => {
     if (error0.status === 'error') {
       expect(error0.errorMessage).toContain('githubToken');
     }
+  });
+
+  it('writes the log to `logFilePath` when it is given as a module option', async () => {
+    await backportRun({
+      processArgs: ['--mainline', 'not-a-number'],
+      optionsFromModule: { logFilePath: '/tmp/my-backport.log' },
+      exitCodeOnFailure: false,
+    });
+
+    expect(initLogger).toHaveBeenCalledWith({
+      interactive: true,
+      logFilePath: '/tmp/my-backport.log',
+    });
   });
 
   it('returns failure for invalid CLI args', async () => {
