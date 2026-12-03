@@ -53,4 +53,4 @@ Useful commands:
 - `npm run graphql:execute -- --list` — list all operations
 - `npm run graphql:execute -- --operation AuthorId --variables '{"author":"sorenlouv"}'` — execute a query (requires `GITHUB_TOKEN` in `.env`)
 
-If you see **"Cannot find module graphql/generated"**, run `npm run build` to regenerate types.
+If you see **"Cannot find module graphql/generated"** (or `generated/package-version`), run `npm run build` to regenerate them. `npm run codegen` generates the GraphQL types in `src/graphql/generated/` and the package version in `src/generated/package-version.ts`; both are gitignored.

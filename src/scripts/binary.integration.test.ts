@@ -129,6 +129,35 @@ describe('binary backport file', () => {
     expect(res.stdout.trim()).toBe(version);
   });
 
+  // A bundle (e.g. ncc in backport-github-action) does not include backport's package.json.
+  // The version is written into the status comment, and was "unknown" when it was read from package.json at runtime.
+  it('knows its version without its package.json', () => {
+    const relocatedDir = path.join(workDir, 'relocated');
+    fs.cpSync(
+      path.join(workDir, 'node_modules', 'backport', 'dist'),
+      path.join(relocatedDir, 'dist'),
+      { recursive: true },
+    );
+    // the published files are ESM
+    fs.writeFileSync(
+      path.join(relocatedDir, 'package.json'),
+      JSON.stringify({ type: 'module' }),
+    );
+
+    const res = spawnSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '--eval',
+        `const { getPackageVersion } = await import('./relocated/dist/src/utils/package-version.js'); console.log(getPackageVersion());`,
+      ],
+      { cwd: workDir, encoding: 'utf8', timeout: 15_000 },
+    );
+
+    expect(res.stderr).toBe('');
+    expect(res.stdout.trim()).toBe(version);
+  });
+
   it('shows help with --help (smoke test)', () => {
     const res = spawnSync(binPath, ['--help'], {
       cwd: workDir,
