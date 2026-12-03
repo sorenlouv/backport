@@ -95,6 +95,14 @@ export async function backportRun({
 
     await createStatusComment({ options, backportResponse });
 
+    // A target branch that could not be backported (e.g. because of a conflict) is a failure, also when the other target branches succeeded
+    if (
+      exitCodeOnFailure &&
+      results.some((result) => result.status === 'error')
+    ) {
+      process.exitCode = 1;
+    }
+
     return backportResponse;
   } catch (error) {
     spinner.stop();
