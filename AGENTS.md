@@ -28,7 +28,13 @@ Test tiers:
 - `*.unit.test.ts` — offline unit tests (mocked HTTP), run via `npm run test:unit` (same as `npm test`)
 - `*.private.test.ts` — live read-only GitHub API calls, require `GITHUB_TOKEN`, run via `npm run test:private`
 - `*.mutation.test.ts` — live GitHub API calls with **write** access, sequential execution (mutate shared state), run via `npm run test:mutation`
-- `*.integration.test.ts` — pack and install the npm tarball to verify the published artifact, no credentials needed, run via `npm run test:integration`
+- `*.integration.test.ts` — run real subprocesses without network access or credentials: git commands against local sandbox repos, and packing + installing the npm tarball to verify the published artifact. Run via `npm run test:integration`
+
+Test conventions:
+
+- `cleanupFetchMock()` fails the test if a request was made that no mock matched, even when the code under test swallows the error. Mock every request a test triggers.
+- Unit tests must not load the real logger (it writes to `~/.backport`). It is mocked globally in `src/test/setupFiles/automatic-mocks.ts`.
+- Test-only fixtures and mocks live in `src/test/`, which is excluded from the published build.
 
 ## GraphQL
 

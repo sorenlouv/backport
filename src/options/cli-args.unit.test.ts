@@ -295,6 +295,12 @@ describe('getOptionsFromCliArgs', () => {
   });
 
   describe('since and until', () => {
+    it('throws a descriptive error for an invalid date', () => {
+      expect(() => getOptionsFromCliArgs(['--since', 'last tuesday'])).toThrow(
+        'Invalid date for --since: "last tuesday"',
+      );
+    });
+
     it('should always be UTC time (configured globally in vitest.config.ts)', () => {
       expect(new Date().getTimezoneOffset()).toBe(0);
     });

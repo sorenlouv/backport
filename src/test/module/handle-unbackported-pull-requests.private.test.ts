@@ -1,7 +1,7 @@
 import type { Commit, ErrorResult } from '../../entrypoint.api.js';
 import { getCommits, backportRun } from '../../entrypoint.api.js';
-import { getDevGithubToken } from './get-dev-github-token.js';
-import { getSandboxPath, resetSandbox } from './sandbox.js';
+import { getDevGithubToken } from '../helpers/get-dev-github-token.js';
+import { getSandboxPath, resetSandbox } from '../helpers/sandbox.js';
 
 const githubToken = getDevGithubToken();
 vi.unmock('find-up');

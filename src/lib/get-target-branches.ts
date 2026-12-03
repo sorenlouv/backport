@@ -2,7 +2,7 @@ import { isEmpty, isString } from 'lodash-es';
 import type {
   TargetBranchChoice,
   TargetBranchChoiceOrString,
-} from '../options/config-options.js';
+} from '../options/option-schema.js';
 import type { ValidConfigOptions } from '../options/options.js';
 import { BackportError } from './backport-error.js';
 import { getSourceBranchFromCommits } from './get-source-branch-from-commits.js';

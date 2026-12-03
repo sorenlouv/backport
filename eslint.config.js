@@ -12,7 +12,9 @@ const nodeGlobals = {
   fetch: 'readonly',
   Headers: 'readonly',
   Request: 'readonly',
+  RequestInit: 'readonly',
   Response: 'readonly',
+  URL: 'readonly',
   NodeJS: 'readonly',
 };
 

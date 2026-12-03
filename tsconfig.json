@@ -10,10 +10,7 @@
   "compilerOptions": {
     "declaration": true,
     "target": "ES2024",
-    "lib": [
-      "ES2024",
-      "DOM" // needed by wonka
-    ],
+    "lib": ["ES2024"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "rootDir": ".",
@@ -32,6 +29,6 @@
     "useUnknownInCatchVariables": true,
     "sourceMap": true,
     "resolveJsonModule": true,
-    "skipLibCheck": true,
+    "skipLibCheck": true
   }
 }

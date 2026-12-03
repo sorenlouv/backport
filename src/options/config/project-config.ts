@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { findUp } from 'find-up';
 import { readConfigFile } from '../config/read-config-file.js';
-import type { ConfigFileOptions } from '../config-options.js';
+import type { ConfigFileOptions } from '../option-schema.js';
 
 export async function getProjectConfig({
   projectConfigFile,

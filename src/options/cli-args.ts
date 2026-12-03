@@ -9,15 +9,21 @@ import yargs from 'yargs';
 import yargsParser from 'yargs-parser';
 import { excludeUndefined } from '../utils/exclude-undefined.js';
 import { getPackageVersion } from '../utils/package-version.js';
-import type { ConfigFileOptions } from './config-options.js';
+import type { ConfigFileOptions } from './option-schema.js';
 import { defaultConfigOptions } from './option-schema.js';
 
 // ── Return type ─────────────────────────────────────────────────────
 export type OptionsFromCliArgs = ReturnType<typeof getOptionsFromCliArgs>;
 
 // ── Main entry point ────────────────────────────────────────────────
-export function getOptionsFromCliArgs(processArgs: readonly string[]) {
-  const rawArgs = parseYargsOptions(processArgs);
+export function getOptionsFromCliArgs(
+  processArgs: readonly string[],
+  {
+    // `--help` and `--version` print to stdout and exit the process. Tests disable this to capture the output.
+    exitProcess = true,
+  }: { exitProcess?: boolean } = {},
+) {
+  const rawArgs = parseYargsOptions(processArgs, exitProcess);
   return transformCliArgs(rawArgs);
 }
 
@@ -44,7 +50,10 @@ export function getRuntimeArguments(
  * Defines all CLI options and returns the raw parsed result from yargs.
  * No renaming or transformation happens here — that's done in `transformCliArgs`.
  */
-function parseYargsOptions(processArgs: readonly string[]) {
+function parseYargsOptions(
+  processArgs: readonly string[],
+  exitProcess: boolean,
+) {
   const y = yargs(processArgs);
   const yargsInstance = y
     .strict()
@@ -144,21 +153,13 @@ function parseYargsOptions(processArgs: readonly string[]) {
     .option('since', {
       description: 'ISO-8601 date for filtering commits',
       type: 'string',
-      coerce: (since) => {
-        if (since) {
-          return new Date(since).toISOString();
-        }
-      },
+      coerce: (since?: string) => toISODate('since', since),
     })
 
     .option('until', {
       description: 'ISO-8601 date for filtering commits',
       type: 'string',
-      coerce: (until) => {
-        if (until) {
-          return new Date(until).toISOString();
-        }
-      },
+      coerce: (until?: string) => toISODate('until', until),
     })
 
     .option('workdir', {
@@ -477,7 +478,7 @@ function parseYargsOptions(processArgs: readonly string[]) {
     .version(getPackageVersion())
     .alias('version', 'v')
     .help()
-    .exitProcess(!processArgs.includes('--noExitProcess'))
+    .exitProcess(exitProcess)
 
     .epilogue(
       'For bugs, feature requests or questions: https://github.com/sorenlouv/backport/issues\nOr contact me directly: https://twitter.com/sorenlouv',
@@ -493,6 +494,19 @@ function parseYargsOptions(processArgs: readonly string[]) {
     });
 
   return yargsInstance.parseSync();
+}
+
+function toISODate(optionName: string, value?: string) {
+  if (!value) {
+    return;
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    throw new TypeError(`Invalid date for --${optionName}: "${value}"`);
+  }
+
+  return date.toISOString();
 }
 
 // ── CLI transform ───────────────────────────────────────────────────

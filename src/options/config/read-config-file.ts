@@ -3,7 +3,7 @@ import stripJsonComments from 'strip-json-comments';
 import { BackportError } from '../../lib/backport-error.js';
 import { logger } from '../../lib/logger.js';
 import { excludeUndefined } from '../../utils/exclude-undefined.js';
-import type { ConfigFileOptions } from '../config-options.js';
+import type { ConfigFileOptions } from '../option-schema.js';
 
 export async function readConfigFile(
   filepath: string,

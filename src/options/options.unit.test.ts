@@ -15,7 +15,7 @@ import {
   mockGraphqlRequest,
   setupFetchMock,
 } from '../test/helpers/mock-fetch.js';
-import type { ConfigFileOptions } from './config-options.js';
+import type { ConfigFileOptions } from './option-schema.js';
 import { getOptions } from './options.js';
 
 const defaultConfigs = {
@@ -209,9 +209,7 @@ describe('getOptions', () => {
 
     await getOptions({ optionsFromCliArgs: {}, optionsFromModule: {} });
 
-    expect(redactGithubToken('my token is abc')).toBe(
-      'my token is <REDACTED>',
-    );
+    expect(redactGithubToken('my token is abc')).toBe('my token is <REDACTED>');
   });
 
   it('should return options', async () => {

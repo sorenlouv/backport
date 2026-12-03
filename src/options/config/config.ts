@@ -1,5 +1,5 @@
 import type { OptionsFromCliArgs } from '../cli-args.js';
-import type { ConfigFileOptions } from '../config-options.js';
+import type { ConfigFileOptions } from '../option-schema.js';
 import { getGlobalConfig } from './global-config.js';
 import { getProjectConfig } from './project-config.js';
 

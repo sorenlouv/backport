@@ -1,16 +1,10 @@
 import { defineConfig } from 'vitest/config';
-
-// ensure timezone is always in UTC
-process.env.TZ = 'UTC';
-process.env.NODE_ENV = 'test';
+import { baseTestConfig } from './vitest.config.base.js';
 
 export default defineConfig({
   test: {
-    globals: true,
-    environment: 'node',
+    ...baseTestConfig,
+    // "unit" tests are offline: HTTP requests and subprocesses are mocked
     include: ['src/**/*.unit.test.ts'],
-    setupFiles: ['./src/test/setupFiles/automatic-mocks.ts'],
-    clearMocks: true,
-    snapshotSerializers: ['./src/test/setupFiles/snapshot-serializer-ansi.ts'],
   },
 });

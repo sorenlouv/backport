@@ -97,7 +97,7 @@ export async function graphqlRequest<TData, TVars>(
 
   let json: { data?: TData; errors?: any[] };
   try {
-    json = await response.json();
+    json = (await response.json()) as typeof json;
   } catch {
     // Non-JSON response (e.g. 502 Bad Gateway HTML page)
     const error = {

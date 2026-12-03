@@ -1,16 +1,10 @@
 import { defineConfig } from 'vitest/config';
-
-// ensure timezone is always in UTC
-process.env.TZ = 'UTC';
-process.env.NODE_ENV = 'test';
+import { sequentialTestConfig } from './vitest.config.base.js';
 
 export default defineConfig({
   test: {
-    globals: true,
-    environment: 'node',
+    ...sequentialTestConfig,
+    // "integration" tests run real subprocesses (git, npm) but need neither network access nor credentials
     include: ['src/**/*.integration.test.ts'],
-    retry: 1,
-    pool: 'forks',
-    maxWorkers: 1,
   },
 });
