@@ -1,7 +1,14 @@
 import Handlebars from 'handlebars';
 import type { Commit } from '../../../../entrypoint.api.js';
 import type { ValidConfigOptions } from '../../../../options/options.js';
-import { getPullRequestBody } from './get-pull-request-body.js';
+import {
+  getPullRequestBody,
+  MAX_PULL_REQUEST_BODY_LENGTH,
+} from './get-pull-request-body.js';
+
+const TRUNCATION_NOTE_LENGTH =
+  '\n\n---\n**Note:** This description was truncated because it exceeded the maximum length of a pull request description.'
+    .length;
 
 const commits = [
   {
@@ -621,6 +628,200 @@ describe('getPullRequestBody', () => {
       expect(body).not.toContain(
         'still had unresolved conflicts after the retry',
       );
+    });
+  });
+
+  describe('when the description exceeds the maximum length', () => {
+    // a squashed commit message contains the entire description of the source pull request
+    const longMessage = `Fix the thing (#55)\n\n${'A very long description. '.repeat(2000)}`;
+
+    const commitsWithLongMessages = [
+      {
+        sourceBranch: 'main',
+        sourceCommit: { sha: 'acbcdef', message: longMessage },
+        sourcePullRequest: {
+          number: 55,
+          url: 'https://github.com/elastic/kibana/pull/55',
+          mergeCommit: { sha: 'acbcdef', message: longMessage },
+        },
+        targetPullRequestStates: [],
+      },
+    ] as unknown as Commit[];
+
+    const shortCommits = commits.map((commit) => ({
+      ...commit,
+      targetPullRequestStates: [],
+    }));
+
+    // the template used by Kibana
+    const prDescription =
+      '{defaultPrDescription}\n\n<!--BACKPORT {commits} BACKPORT-->';
+
+    it('is not changed when it fits', () => {
+      const body = getPullRequestBody({
+        options: { prDescription } as ValidConfigOptions,
+        commits,
+        targetBranch: '7.x',
+      });
+
+      expect(body).not.toContain('truncated');
+      expect(body).toContain('"message":"My commit message (#55)"');
+    });
+
+    it('keeps only the first line of the commit messages, so the JSON stays valid', () => {
+      const body = getPullRequestBody({
+        options: { prDescription } as ValidConfigOptions,
+        commits: commitsWithLongMessages,
+        targetBranch: '7.x',
+      });
+
+      expect(body.length).toBeLessThanOrEqual(MAX_PULL_REQUEST_BODY_LENGTH);
+      expect(body).not.toContain('truncated');
+
+      const json = /<!--BACKPORT (.*?) BACKPORT-->/s.exec(body)?.[1];
+      expect(JSON.parse(json!)).toEqual([
+        {
+          sourceBranch: 'main',
+          sourceCommit: { sha: 'acbcdef', message: 'Fix the thing (#55)' },
+          sourcePullRequest: {
+            number: 55,
+            url: 'https://github.com/elastic/kibana/pull/55',
+            mergeCommit: { sha: 'acbcdef', message: 'Fix the thing (#55)' },
+          },
+          targetPullRequestStates: [],
+        },
+      ]);
+    });
+
+    it('also shortens the messages of the target pull requests', () => {
+      // Kibana maps a label to the source branch, so the source commit message is listed once more.
+      // The merge commit of a backport that was already merged has the same long message.
+      const body = getPullRequestBody({
+        options: { prDescription } as ValidConfigOptions,
+        commits: [
+          {
+            ...commitsWithLongMessages[0],
+            targetPullRequestStates: [
+              {
+                branch: 'main',
+                state: 'MERGED',
+                isSourceBranch: true,
+                mergeCommit: { sha: 'acbcdef', message: longMessage },
+              },
+              {
+                branch: '8.x',
+                state: 'MERGED',
+                mergeCommit: { sha: 'fedcba', message: `[8.x] ${longMessage}` },
+              },
+              { branch: '7.x', state: 'NOT_CREATED' },
+            ],
+          },
+        ] as Commit[],
+        targetBranch: '7.x',
+      });
+
+      expect(body).not.toContain('truncated');
+      expect(body).not.toContain('A very long description.');
+
+      const json = /<!--BACKPORT (.*?) BACKPORT-->/s.exec(body)?.[1];
+      expect(JSON.parse(json!)[0].targetPullRequestStates).toEqual([
+        {
+          branch: 'main',
+          state: 'MERGED',
+          isSourceBranch: true,
+          mergeCommit: { sha: 'acbcdef', message: 'Fix the thing (#55)' },
+        },
+        {
+          branch: '8.x',
+          state: 'MERGED',
+          mergeCommit: { sha: 'fedcba', message: '[8.x] Fix the thing (#55)' },
+        },
+        { branch: '7.x', state: 'NOT_CREATED' },
+      ]);
+    });
+
+    it('does not modify the commits that were passed in', () => {
+      getPullRequestBody({
+        options: { prDescription } as ValidConfigOptions,
+        commits: commitsWithLongMessages,
+        targetBranch: '7.x',
+      });
+
+      expect(commitsWithLongMessages[0].sourceCommit.message).toBe(longMessage);
+    });
+
+    describe('when it is still too long', () => {
+      const longText = 'This template is very long. '.repeat(3000);
+
+      it('truncates the description and adds a note', () => {
+        const body = getPullRequestBody({
+          options: { prDescription: longText } as ValidConfigOptions,
+          commits: shortCommits,
+          targetBranch: '7.x',
+        });
+
+        expect(body.length).toBeLessThanOrEqual(MAX_PULL_REQUEST_BODY_LENGTH);
+        expect(body.length).toBeGreaterThan(MAX_PULL_REQUEST_BODY_LENGTH - 50);
+        expect(body.startsWith('This template is very long. ')).toBe(true);
+        expect(
+          body.endsWith(
+            '\n\n---\n**Note:** This description was truncated because it exceeded the maximum length of a pull request description.',
+          ),
+        ).toBe(true);
+      });
+
+      it('keeps the conflict note', () => {
+        const body = getPullRequestBody({
+          options: {
+            prDescription: longText,
+            conflictResolution: 'commit',
+          } as ValidConfigOptions,
+          commits: shortCommits,
+          targetBranch: '7.x',
+          hasAnyCommitWithConflicts: true,
+          unresolvedFiles: ['la-liga.md'],
+        });
+
+        expect(body.length).toBeLessThanOrEqual(MAX_PULL_REQUEST_BODY_LENGTH);
+        expect(body).toContain('This description was truncated');
+        expect(
+          body.endsWith(
+            'The following files contain committed conflict markers:\n - `la-liga.md`',
+          ),
+        ).toBe(true);
+      });
+
+      it('removes a comment that would be cut off, instead of leaving it open', () => {
+        const body = getPullRequestBody({
+          options: {
+            prDescription: `Visible text\n\n<!--BACKPORT ${longText} BACKPORT-->`,
+          } as ValidConfigOptions,
+          commits: shortCommits,
+          targetBranch: '7.x',
+        });
+
+        expect(body).toBe(
+          'Visible text\n\n---\n**Note:** This description was truncated because it exceeded the maximum length of a pull request description.',
+        );
+      });
+
+      it('does not split an emoji', () => {
+        // the cut-off point is in the middle of the last emoji
+        const prefixLength =
+          MAX_PULL_REQUEST_BODY_LENGTH - TRUNCATION_NOTE_LENGTH - 1;
+        const body = getPullRequestBody({
+          options: {
+            prDescription: `${'a'.repeat(prefixLength)}💚${'b'.repeat(200)}`,
+          } as ValidConfigOptions,
+          commits: shortCommits,
+          targetBranch: '7.x',
+        });
+
+        expect(body.isWellFormed()).toBe(true);
+        expect(body.startsWith(`${'a'.repeat(prefixLength)}\n\n---`)).toBe(
+          true,
+        );
+      });
     });
   });
 });

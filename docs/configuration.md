@@ -205,6 +205,8 @@ Only list commits with missing or unmerged backports.
 **CLI**: `--pr-description`, `--description`  
 Description template for the target pull request. Supports Handlebars templating (`{{sourceBranch}}`, `{{targetBranch}}`, `{{commitMessages}}`, `{{commits}}`, `{{defaultPrDescription}}`).
 
+GitHub limits a pull request description to 65,536 characters. If the rendered description is longer, only the first line of each commit message is kept in the commit data (`{{commits}}`, `{{commitsStringified}}`). If it is still too long, it is truncated and a note is added.
+
 ### `prQuery`
 
 **CLI**: `--pr-query`  
@@ -213,7 +215,7 @@ Filter source pull requests using Github's search syntax.
 ### `prTitle`
 
 **CLI**: `--pr-title`, `--title`  
-Title template for the target pull request. Supports Handlebars templating (`{{targetBranch}}`, `{{commitMessages}}`, etc.).
+Title template for the target pull request. Supports Handlebars templating (`{{targetBranch}}`, `{{commitMessages}}`, etc.). Titles longer than GitHub's limit of 256 characters are truncated.
 
 ### `projectConfigFile` / `globalConfigFile`
 

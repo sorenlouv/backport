@@ -1,7 +1,7 @@
 import Handlebars from 'handlebars';
 import type { Commit } from '../../../../entrypoint.api.js';
 import type { ValidConfigOptions } from '../../../../options/options.js';
-import { getTitle } from './get-title.js';
+import { getTitle, MAX_PULL_REQUEST_TITLE_LENGTH } from './get-title.js';
 
 describe('getTitle', () => {
   const commits = [
@@ -153,5 +153,42 @@ describe('getTitle', () => {
 
     // Restore the stubs.
     compileSpy.mockRestore();
+  });
+
+  describe('when the title exceeds the maximum length', () => {
+    function getCommit(message: string) {
+      return { sourceBranch: 'main', sourceCommit: { message } } as Commit;
+    }
+
+    it('is not changed when it is exactly the maximum length', () => {
+      const message = 'a'.repeat(
+        MAX_PULL_REQUEST_TITLE_LENGTH - '[7.x] '.length,
+      );
+      const title = getTitle({
+        options: {} as ValidConfigOptions,
+        commits: [getCommit(message)],
+        targetBranch: '7.x',
+      });
+
+      expect(title).toBe(`[7.x] ${message}`);
+      expect(title).toHaveLength(MAX_PULL_REQUEST_TITLE_LENGTH);
+    });
+
+    it('is truncated with an ellipsis', () => {
+      const title = getTitle({
+        options: {} as ValidConfigOptions,
+        commits: [
+          getCommit(`First ${'a'.repeat(150)}`),
+          getCommit(`Second ${'b'.repeat(150)}`),
+        ],
+        targetBranch: '7.x',
+      });
+
+      expect(title).toHaveLength(MAX_PULL_REQUEST_TITLE_LENGTH);
+      expect(
+        title.startsWith(`[7.x] First ${'a'.repeat(150)} | Second bbb`),
+      ).toBe(true);
+      expect(title.endsWith('bbb…')).toBe(true);
+    });
   });
 });
