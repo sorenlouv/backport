@@ -1,18 +1,14 @@
 {
-  "plugins": [
-    {
-      "name": "@0no-co/graphqlsp",
-      "schema": "./schema.graphql"
-    }
-  ],
-  "include": ["src/**/*"],
+  // Type-checks everything (`tsc --noEmit`, oxlint type-aware rules, editor).
+  // tsconfig.build.json narrows this to the published sources.
+  "include": ["src/**/*", "scripts/**/*", "*.ts"],
   "exclude": ["src/graphql/generated/**"],
   "compilerOptions": {
     "declaration": true,
     "target": "ES2024",
     "lib": [
       "ES2024",
-      "DOM" // needed by wonka
+      "DOM" // fetch typings: DOM's Response.json() returns any, @types/node's returns unknown
     ],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
@@ -32,6 +28,6 @@
     "useUnknownInCatchVariables": true,
     "sourceMap": true,
     "resolveJsonModule": true,
-    "skipLibCheck": true,
+    "skipLibCheck": true
   }
 }

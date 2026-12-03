@@ -30,6 +30,12 @@ Test tiers:
 - `*.mutation.test.ts` — live GitHub API calls with **write** access, sequential execution (mutate shared state), run via `npm run test:mutation`
 - `*.integration.test.ts` — pack and install the npm tarball to verify the published artifact, no credentials needed, run via `npm run test:integration`
 
+## Lint and format
+
+- `npm run lint` — `tsc --noEmit` (TypeScript 7), `oxlint` (with type-aware rules via `oxlint-tsgolint`) and `oxfmt --check`. `npm run lint:fix` applies fixes and formats.
+- Config: `.oxlintrc.json` and `.oxfmtrc.json`. There is no ESLint or Prettier; oxfmt's `sortImports` replaces `import/order`.
+- Unicorn rules are oxlint's native implementation, a subset of eslint-plugin-unicorn. A rule missing from `oxlint --rules` is not available; don't add eslint-plugin-unicorn back through `jsPlugins` (decided against: it more than doubles lint time).
+
 ## GraphQL
 
 GraphQL codegen config is in `scripts/codegen-config.ts`. Queries live inline as `graphql()` tagged templates in `src/lib/github/v4/`.

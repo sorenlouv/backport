@@ -98,8 +98,8 @@ describe('graphqlClient', () => {
 
     it('includes error type', () => {
       expect(
-        (result.error?.graphQLErrors[0] as GitHubGraphQLError).originalError
-          ?.type,
+        (result.error?.graphQLErrors[0] as GitHubGraphQLError | undefined)
+          ?.originalError?.type,
       ).toBe('NOT_FOUND');
     });
 

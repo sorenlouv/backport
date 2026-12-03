@@ -223,7 +223,7 @@ export function getTargetBranchFromLabel({
 
   const [branchLabelMappingKey, branchLabelMappingValue] = result;
   const regex = new RegExp(branchLabelMappingKey);
-  // eslint-disable-next-line unicorn/no-unsafe-string-replacement -- `branchLabelMapping` values intentionally reference capture groups (e.g. `$1`)
+  // `branchLabelMapping` values intentionally reference capture groups (e.g. `$1`)
   const targetBranch = label.replace(regex, branchLabelMappingValue);
 
   if (targetBranch) {

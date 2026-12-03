@@ -27,7 +27,7 @@ interface RegisteredMock extends MockConfig {
   consumed: boolean;
 }
 
-/* eslint-disable unicorn/no-top-level-assignment-in-function -- mock state is reset by `setupFetchMock`/`cleanupFetchMock` around each test */
+// mock state is reset by `setupFetchMock`/`cleanupFetchMock` around each test
 let mocks: RegisteredMock[] = [];
 let fetchSpy: ReturnType<typeof vi.spyOn> | null = null;
 

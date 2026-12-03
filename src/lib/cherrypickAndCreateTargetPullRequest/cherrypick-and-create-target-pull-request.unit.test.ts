@@ -143,6 +143,23 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
         responseBody: { number: 1337, html_url: 'myHtmlUrl' },
       });
 
+      // `autoMerge: true` enables auto-merge on the new PR. Without these mocks the
+      // unmocked fetch is retried with backoff (3s per test) before being swallowed.
+      mockGraphqlRequest({
+        operationName: 'PullRequestId',
+        body: {
+          data: { repository: { pullRequest: { id: 'myPullRequestId' } } },
+        },
+      });
+      mockGraphqlRequest({
+        operationName: 'EnablePullRequestAutoMerge',
+        body: {
+          data: {
+            enablePullRequestAutoMerge: { pullRequest: { number: 1337 } },
+          },
+        },
+      });
+
       oraSpy = vi.spyOn(oraModule, 'ora');
 
       res = await cherrypickAndCreateTargetPullRequest({

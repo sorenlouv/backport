@@ -1,5 +1,4 @@
 {
-  "eslint.validate": ["javascript", "typescript"],
   "files.exclude": {
     "package-lock.json": true,
     "coverage": true
@@ -13,9 +12,9 @@
     "LICENSE.txt": true
   },
   "editor.formatOnSave": true,
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit"
+    "source.fixAll.oxc": "explicit"
   },
   "typescript.tsdk": "node_modules/typescript/lib",
   "typescript.enablePromptUseWorkspaceTsdk": true,
