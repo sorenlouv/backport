@@ -63,11 +63,16 @@ describe('Handle unbackported pull requests', () => {
         targetBranches: ['7.x'],
         workdir: sandboxPath,
         interactive: false,
+        dryRun: true,
         publishStatusCommentOnSuccess: false,
         publishStatusCommentOnFailure: false,
       },
     });
 
+    expect(result.results[0]).toMatchObject({
+      status: 'error',
+      errorCode: 'merge-conflict-exception',
+    });
     const errorResult = result
       .results[0] as ErrorResult<'merge-conflict-exception'>;
     const commit: Commit =

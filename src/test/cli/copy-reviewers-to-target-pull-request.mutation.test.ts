@@ -1,6 +1,10 @@
 import { Octokit } from '@octokit/rest';
-import type { SuccessResult } from '../../entrypoint.api.js';
+import type { BackportResponse } from '../../entrypoint.api.js';
 import { getDevGithubToken } from '../helpers/get-dev-github-token.js';
+import {
+  closeOpenPullRequests,
+  getSuccessResult,
+} from '../helpers/github-fixture-repos.js';
 import { runBackportViaCli } from './run-backport-via-cli.js';
 
 const githubToken = getDevGithubToken();
@@ -11,7 +15,11 @@ vi.setConfig({ testTimeout: 25_000, hookTimeout: 60_000 });
 describe('backport-org/repo-with-reviewed-pull-requests', () => {
   let pullRequest: Awaited<ReturnType<typeof getPullRequest>>;
   beforeAll(async () => {
-    await closeOpenPullRequests(octokit);
+    // a backport pull request that is already open would be reused
+    await closeOpenPullRequests(octokit, {
+      owner: 'backport-org',
+      repo: 'repo-with-reviewed-pull-requests',
+    });
 
     const { output } = await runBackportViaCli([
       '--repo=backport-org/repo-with-reviewed-pull-requests',
@@ -24,8 +32,8 @@ describe('backport-org/repo-with-reviewed-pull-requests', () => {
       '--json',
     ]);
 
-    const backportResults = JSON.parse(output).results as SuccessResult[];
-    const pullRequestNumber = backportResults[0].pullRequestNumber;
+    const { results } = JSON.parse(output) as BackportResponse;
+    const { pullRequestNumber } = getSuccessResult(results[0]);
     pullRequest = await getPullRequest(pullRequestNumber);
   });
 
@@ -50,24 +58,4 @@ function getPullRequest(pr: number) {
     repo: 'repo-with-reviewed-pull-requests',
     pull_number: pr,
   });
-}
-
-async function closeOpenPullRequests(octokit: Octokit) {
-  const openPulls = await octokit.pulls.list({
-    owner: 'backport-org',
-    repo: 'repo-with-reviewed-pull-requests',
-    state: 'open',
-  });
-
-  await Promise.all(
-    openPulls.data.map(async (pull) => {
-      // close pull request
-      await octokit.pulls.update({
-        owner: 'backport-org',
-        repo: 'repo-with-reviewed-pull-requests',
-        pull_number: pull.number,
-        state: 'closed',
-      });
-    }),
-  );
 }

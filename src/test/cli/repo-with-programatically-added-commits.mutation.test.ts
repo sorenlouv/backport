@@ -3,7 +3,8 @@ import { getDevGithubToken } from '../helpers/get-dev-github-token.js';
 import { getSandboxPath, resetSandbox } from '../helpers/sandbox.js';
 import { runBackportViaCli } from './run-backport-via-cli.js';
 
-vi.setConfig({ testTimeout: 25_000 });
+// two CLI runs of up to 10 seconds each, and the Github API calls between them
+vi.setConfig({ testTimeout: 40_000 });
 const githubToken = getDevGithubToken();
 const octokit = new Octokit({ auth: githubToken });
 
@@ -13,7 +14,7 @@ describe('Programatically add new commits', () => {
     await resetSandbox(sandboxPath);
 
     // first run: backport should clone the repo
-    await runBackportViaCli(
+    const firstRun = await runBackportViaCli(
       [
         '--repo=backport-org/repo-with-programatically-added-commits',
         '--pr=1',
@@ -24,6 +25,7 @@ describe('Programatically add new commits', () => {
       ],
       { showOra: true },
     );
+    expect(firstRun.output).toContain('View pull request: this-is-a-dry-run');
 
     const formattedDate = new Date().toLocaleString('da-DK');
     const commitMessage = `Automatically added at ${formattedDate}`;
@@ -78,17 +80,13 @@ async function createAndCommitFile({
 }
 
 async function updateRef(sha: string) {
-  try {
-    const res = await octokit.rest.git.updateRef({
-      owner: 'backport-org',
-      repo: 'repo-with-programatically-added-commits',
-      ref: 'heads/main',
-      sha,
-    });
-    return res.data;
-  } catch (error) {
-    console.log(error);
-  }
+  const res = await octokit.rest.git.updateRef({
+    owner: 'backport-org',
+    repo: 'repo-with-programatically-added-commits',
+    ref: 'heads/main',
+    sha,
+  });
+  return res.data;
 }
 
 async function createCommit({

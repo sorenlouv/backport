@@ -1,5 +1,6 @@
 import os from 'node:os';
 import { getDevGithubToken } from '../../../../test/helpers/get-dev-github-token.js';
+import { getAuthenticatedUser } from '../../../../test/helpers/github-user.js';
 import { getOptionsFromGithub } from './get-options-from-github.js';
 
 const githubToken = getDevGithubToken();
@@ -37,7 +38,7 @@ describe('getOptionsFromGithub', () => {
         };
 
         expect(await getOptionsFromGithub(combinedOptions)).toEqual({
-          authenticatedUsername: 'sorenlouv',
+          authenticatedUsername: getAuthenticatedUser(),
           branchLabelMapping: {
             '^v(\\d+).(\\d+).\\d+$': '$1.$2',
             '^v7.9.0$': '7.x',
@@ -125,7 +126,7 @@ describe('getOptionsFromGithub', () => {
       const options = await getOptionsFromGithub(combinedOptions);
 
       expect(options).toEqual({
-        authenticatedUsername: 'sorenlouv',
+        authenticatedUsername: getAuthenticatedUser(),
         isRepoPrivate: false,
         sourceBranch: 'main',
       });

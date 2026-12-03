@@ -1,5 +1,6 @@
 import { exec } from '../helpers/child-process-helper.js';
 import { getDevGithubToken } from '../helpers/get-dev-github-token.js';
+import { getAuthenticatedUser } from '../helpers/github-user.js';
 import { getSandboxPath, resetSandbox } from '../helpers/sandbox.js';
 import { runBackportViaCli } from './run-backport-via-cli.js';
 
@@ -28,7 +29,7 @@ describe('commit author', () => {
 
   describe('when nothing is specified (default)', () => {
     it('uses commit author from source commit', async () => {
-      await runBackportViaCli(
+      const { output } = await runBackportViaCli(
         [
           `--github-token=${githubToken}`,
           `--dir=${backportRepo}`,
@@ -38,6 +39,7 @@ describe('commit author', () => {
         ],
         { cwd: sourceRepo, showOra: true },
       );
+      expect(output).toContain('View pull request: this-is-a-dry-run');
 
       const { authorEmail, authorName } = await getCommitAuthor({
         cwd: backportRepo,
@@ -50,7 +52,7 @@ describe('commit author', () => {
 
   describe('when setting author via `--gitAuthor*` cli options', () => {
     it('respects the settings', async () => {
-      await runBackportViaCli(
+      const { output } = await runBackportViaCli(
         [
           `--github-token=${githubToken}`,
           `--dir=${backportRepo}`,
@@ -62,6 +64,7 @@ describe('commit author', () => {
         ],
         { cwd: sourceRepo, showOra: true },
       );
+      expect(output).toContain('View pull request: this-is-a-dry-run');
 
       const { authorEmail, authorName } = await getCommitAuthor({
         cwd: backportRepo,
@@ -74,7 +77,7 @@ describe('commit author', () => {
 
   describe('when using `--resetAuthor` option', () => {
     it('sets the current user as author of commit', async () => {
-      await runBackportViaCli(
+      const { output } = await runBackportViaCli(
         [
           `--github-token=${githubToken}`,
           `--dir=${backportRepo}`,
@@ -85,13 +88,15 @@ describe('commit author', () => {
         ],
         { cwd: sourceRepo, showOra: true },
       );
+      expect(output).toContain('View pull request: this-is-a-dry-run');
 
       const { authorEmail, authorName } = await getCommitAuthor({
         cwd: backportRepo,
       });
 
-      expect(authorName).toEqual('sorenlouv');
-      expect(authorEmail).toEqual('sorenlouv@users.noreply.github.com');
+      const username = getAuthenticatedUser();
+      expect(authorName).toEqual(username);
+      expect(authorEmail).toEqual(`${username}@users.noreply.github.com`);
     });
   });
 });

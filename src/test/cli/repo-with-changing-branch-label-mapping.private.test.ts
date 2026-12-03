@@ -18,7 +18,7 @@ describe('backport-org/repo-with-changing-branchLabelMapping', () => {
           '--ls',
         ]);
 
-        commit = JSON.parse(output).commits[2];
+        commit = getListedCommits(output)[2];
       });
 
       it('suggests 3 target branches', () => {
@@ -95,7 +95,7 @@ describe('backport-org/repo-with-changing-branchLabelMapping', () => {
           '--ls',
         ]);
 
-        commit = JSON.parse(output).commits[0];
+        commit = getListedCommits(output)[0];
       });
 
       it('suggests "production" as target branch', () => {
@@ -118,3 +118,12 @@ describe('backport-org/repo-with-changing-branchLabelMapping', () => {
     });
   });
 });
+
+// `--ls --json` output. Throws with the output when it does not contain commits, e.g. because of a Github error.
+function getListedCommits(output: string): Commit[] {
+  const commits = (JSON.parse(output) as { commits?: Commit[] }).commits;
+  if (!commits?.length) {
+    throw new Error(`Expected a list of commits, got: ${output}`);
+  }
+  return commits;
+}
