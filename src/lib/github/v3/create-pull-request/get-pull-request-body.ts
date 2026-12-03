@@ -63,7 +63,7 @@ export function getPullRequestBody({
 }
 
 function withShortCommitMessages(commit: Commit): Commit {
-  const { sourceCommit, sourcePullRequest } = commit;
+  const { sourceCommit, sourcePullRequest, targetPullRequestStates } = commit;
   return {
     ...commit,
     sourceCommit: {
@@ -79,6 +79,19 @@ function withShortCommitMessages(commit: Commit): Commit {
           },
         }
       : sourcePullRequest,
+    // The source branch is listed here with the message of the source commit,
+    // and merged backports with the message of their merge commit, which is as long as the source commit message.
+    targetPullRequestStates: targetPullRequestStates.map((state) =>
+      state.mergeCommit
+        ? {
+            ...state,
+            mergeCommit: {
+              ...state.mergeCommit,
+              message: getFirstLine(state.mergeCommit.message),
+            },
+          }
+        : state,
+    ),
   };
 }
 

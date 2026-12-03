@@ -644,8 +644,14 @@ describe('getPullRequestBody', () => {
           url: 'https://github.com/elastic/kibana/pull/55',
           mergeCommit: { sha: 'acbcdef', message: longMessage },
         },
+        targetPullRequestStates: [],
       },
-    ] as Commit[];
+    ] as unknown as Commit[];
+
+    const shortCommits = commits.map((commit) => ({
+      ...commit,
+      targetPullRequestStates: [],
+    }));
 
     // the template used by Kibana
     const prDescription =
@@ -682,7 +688,55 @@ describe('getPullRequestBody', () => {
             url: 'https://github.com/elastic/kibana/pull/55',
             mergeCommit: { sha: 'acbcdef', message: 'Fix the thing (#55)' },
           },
+          targetPullRequestStates: [],
         },
+      ]);
+    });
+
+    it('also shortens the messages of the target pull requests', () => {
+      // Kibana maps a label to the source branch, so the source commit message is listed once more.
+      // The merge commit of a backport that was already merged has the same long message.
+      const body = getPullRequestBody({
+        options: { prDescription } as ValidConfigOptions,
+        commits: [
+          {
+            ...commitsWithLongMessages[0],
+            targetPullRequestStates: [
+              {
+                branch: 'main',
+                state: 'MERGED',
+                isSourceBranch: true,
+                mergeCommit: { sha: 'acbcdef', message: longMessage },
+              },
+              {
+                branch: '8.x',
+                state: 'MERGED',
+                mergeCommit: { sha: 'fedcba', message: `[8.x] ${longMessage}` },
+              },
+              { branch: '7.x', state: 'NOT_CREATED' },
+            ],
+          },
+        ] as Commit[],
+        targetBranch: '7.x',
+      });
+
+      expect(body).not.toContain('truncated');
+      expect(body).not.toContain('A very long description.');
+
+      const json = /<!--BACKPORT (.*?) BACKPORT-->/s.exec(body)?.[1];
+      expect(JSON.parse(json!)[0].targetPullRequestStates).toEqual([
+        {
+          branch: 'main',
+          state: 'MERGED',
+          isSourceBranch: true,
+          mergeCommit: { sha: 'acbcdef', message: 'Fix the thing (#55)' },
+        },
+        {
+          branch: '8.x',
+          state: 'MERGED',
+          mergeCommit: { sha: 'fedcba', message: '[8.x] Fix the thing (#55)' },
+        },
+        { branch: '7.x', state: 'NOT_CREATED' },
       ]);
     });
 
@@ -702,7 +756,7 @@ describe('getPullRequestBody', () => {
       it('truncates the description and adds a note', () => {
         const body = getPullRequestBody({
           options: { prDescription: longText } as ValidConfigOptions,
-          commits,
+          commits: shortCommits,
           targetBranch: '7.x',
         });
 
@@ -722,7 +776,7 @@ describe('getPullRequestBody', () => {
             prDescription: longText,
             conflictResolution: 'commit',
           } as ValidConfigOptions,
-          commits,
+          commits: shortCommits,
           targetBranch: '7.x',
           hasAnyCommitWithConflicts: true,
           unresolvedFiles: ['la-liga.md'],
@@ -742,7 +796,7 @@ describe('getPullRequestBody', () => {
           options: {
             prDescription: `Visible text\n\n<!--BACKPORT ${longText} BACKPORT-->`,
           } as ValidConfigOptions,
-          commits,
+          commits: shortCommits,
           targetBranch: '7.x',
         });
 
@@ -759,7 +813,7 @@ describe('getPullRequestBody', () => {
           options: {
             prDescription: `${'a'.repeat(prefixLength)}💚${'b'.repeat(200)}`,
           } as ValidConfigOptions,
-          commits,
+          commits: shortCommits,
           targetBranch: '7.x',
         });
 
