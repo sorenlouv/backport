@@ -1,6 +1,7 @@
 import os from 'node:os';
 import type { MockInstance } from 'vitest';
 import type { ValidConfigOptions } from '../../options/options.js';
+import type { CapturedGraphqlCall } from '../../test/helpers/mock-fetch.js';
 import {
   cleanupFetchMock,
   mockFetchResponse,
@@ -54,6 +55,7 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
   describe('when commit has a pull request reference', () => {
     let res: Awaited<ReturnType<typeof cherrypickAndCreateTargetPullRequest>>;
     let createPullRequestCalls: unknown[];
+    let enableAutoMergeCalls: CapturedGraphqlCall[];
     let oraSpy: MockInstance;
 
     beforeEach(async () => {
@@ -143,6 +145,20 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
         responseBody: { number: 1337, html_url: 'myHtmlUrl' },
       });
 
+      // enabling auto-merge
+      mockGraphqlRequest({
+        operationName: 'PullRequestId',
+        body: { data: { repository: { pullRequest: { id: 'myPrId' } } } },
+      });
+      enableAutoMergeCalls = mockGraphqlRequest({
+        operationName: 'EnablePullRequestAutoMerge',
+        body: {
+          data: {
+            enablePullRequestAutoMerge: { pullRequest: { number: 1337 } },
+          },
+        },
+      });
+
       oraSpy = vi.spyOn(oraModule, 'ora');
 
       res = await cherrypickAndCreateTargetPullRequest({
@@ -174,8 +190,11 @@ describe('cherrypickAndCreateTargetPullRequest', () => {
       `);
     });
 
-    it('calls autoMergeNowOrLater', () => {
+    it('enables auto-merge for the pull request', () => {
       expect(autoMergeSpy).toHaveBeenCalledWith(expect.any(Object), 1337);
+      expect(enableAutoMergeCalls.map((call) => call.variables)).toEqual([
+        { pullRequestId: 'myPrId', mergeMethod: 'SQUASH' },
+      ]);
     });
 
     it('returns the expected response', () => {

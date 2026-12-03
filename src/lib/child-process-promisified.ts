@@ -55,6 +55,11 @@ export async function spawnPromise(
     let stderr = '';
     let stdout = '';
 
+    // Decode the output as a stream, so a multi-byte character that is split across two chunks stays intact.
+    // (`stdout` and `stderr` are `null` when `stdio` is inherited)
+    subprocess.stdout?.setEncoding('utf8');
+    subprocess.stderr?.setEncoding('utf8');
+
     subprocess.stdout?.on('data', (data: string) => {
       stdout += data;
       if (stdout.length <= MAX_BUFFER_SIZE) {

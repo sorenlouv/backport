@@ -1,5 +1,5 @@
 import type { PullRequestState } from '../../graphql/generated/graphql.js';
-import { getMockSourceCommit } from './get-mock-source-commit.js';
+import { getMockSourceCommit } from '../../test/mocks/get-mock-source-commit.js';
 import { getPullRequestStates } from './get-pull-request-states.js';
 
 describe('getPullRequestStates', () => {

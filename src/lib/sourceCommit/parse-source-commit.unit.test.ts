@@ -1,6 +1,6 @@
 import type { PullRequestState } from '../../graphql/generated/graphql.js';
 import type { ValidConfigOptions } from '../../options/options.js';
-import { getMockSourceCommit } from './get-mock-source-commit.js';
+import { getMockSourceCommit } from '../../test/mocks/get-mock-source-commit.js';
 import type { Commit } from './parse-source-commit.js';
 import { parseSourceCommit } from './parse-source-commit.js';
 

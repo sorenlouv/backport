@@ -29,6 +29,7 @@ interface RegisteredMock extends MockConfig {
 
 /* eslint-disable unicorn/no-top-level-assignment-in-function -- mock state is reset by `setupFetchMock`/`cleanupFetchMock` around each test */
 let mocks: RegisteredMock[] = [];
+let unmockedRequests: string[] = [];
 let fetchSpy: ReturnType<typeof vi.spyOn> | null = null;
 
 /**
@@ -36,6 +37,7 @@ let fetchSpy: ReturnType<typeof vi.spyOn> | null = null;
  */
 export function setupFetchMock() {
   mocks = [];
+  unmockedRequests = [];
   fetchSpy = vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(
@@ -64,9 +66,12 @@ export function setupFetchMock() {
         });
 
         if (!mock) {
-          throw new Error(
-            `Unmocked fetch: ${method} ${url}\nBody: ${JSON.stringify(body, null, 2)}\nRegistered mocks: ${mocks.map((m) => `${m.method ?? '*'} ${m.url} (consumed=${m.consumed})`).join(', ')}`,
-          );
+          const message = `Unmocked fetch: ${method} ${url}\nBody: ${JSON.stringify(body, null, 2)}\nRegistered mocks: ${mocks.map((m) => `${m.method ?? '*'} ${m.url} (consumed=${m.consumed})`).join(', ')}`;
+
+          // The code under test may catch this error (e.g. best-effort requests),
+          // so the request is also recorded and reported by `cleanupFetchMock`
+          unmockedRequests.push(message);
+          throw new Error(message);
         }
 
         mock.consumed = true;
@@ -90,11 +95,21 @@ export function setupFetchMock() {
 
 /**
  * Tear down the fetch mock. Call this in afterEach.
+ * Fails the test if a request was made that no mock matched, even if the code under test swallowed the error.
  */
 export function cleanupFetchMock() {
+  const requests = unmockedRequests;
+
   fetchSpy?.mockRestore();
   fetchSpy = null;
   mocks = [];
+  unmockedRequests = [];
+
+  if (requests.length > 0) {
+    throw new Error(
+      `${requests.length} request(s) were not mocked:\n\n${requests.join('\n\n')}`,
+    );
+  }
 }
 
 /**

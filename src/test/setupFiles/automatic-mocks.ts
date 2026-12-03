@@ -42,9 +42,7 @@ vi.mock('../../lib/logger', () => {
   };
   return {
     initLogger: vi.fn(() => logger),
-    redactGithubToken: vi.fn((str: string) => str),
     consoleLog: vi.fn(),
-    setGithubToken: vi.fn(),
     logger,
   };
 });

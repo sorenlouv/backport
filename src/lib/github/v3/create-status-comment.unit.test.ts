@@ -5,13 +5,11 @@ import {
   mockFetchResponse,
   setupFetchMock,
 } from '../../../test/helpers/mock-fetch.js';
-import { setGithubToken } from '../../logger.js';
+import { setGithubToken } from '../../redact-github-token.js';
 import {
   createStatusComment,
   getCommentBody,
 } from './create-status-comment.js';
-
-vi.unmock('../../logger');
 
 describe('createStatusComment', () => {
   beforeEach(() => {
@@ -19,6 +17,7 @@ describe('createStatusComment', () => {
   });
 
   afterEach(() => {
+    setGithubToken(undefined);
     cleanupFetchMock();
   });
 

@@ -9,8 +9,8 @@ import {
   mockGraphqlRequest,
   setupFetchMock,
 } from '../../../../test/helpers/mock-fetch.js';
+import { commitsByAuthorMock } from '../../../../test/mocks/commits-by-author-mock.js';
 import type { Commit } from '../../../sourceCommit/parse-source-commit.js';
-import { commitsByAuthorMock } from '../mocks/commits-by-author-mock.js';
 import { fetchCommitsByAuthor } from './fetch-commits-by-author.js';
 
 const defaultOptions = {

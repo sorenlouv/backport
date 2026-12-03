@@ -59,6 +59,24 @@ describe('binary backport file', () => {
     }
   });
 
+  it('only publishes runtime files', () => {
+    const packageDir = path.join(workDir, 'node_modules', 'backport');
+    const publishedFiles = fs
+      .readdirSync(packageDir, { recursive: true })
+      .map((entry) => entry.toString())
+      .filter((file) => !file.startsWith('node_modules'));
+
+    // sanity check: the package was actually installed
+    expect(publishedFiles).toContain(
+      path.join('dist', 'src', 'entrypoint.api.js'),
+    );
+
+    const unexpectedFiles = publishedFiles.filter((file) =>
+      /\.tsbuildinfo$|\.test\.|(^|[/\\])(test|mocks)([/\\]|$)|mock/i.test(file),
+    );
+    expect(unexpectedFiles).toEqual([]);
+  });
+
   it('creates the CLI binary in node_modules/.bin', () => {
     expect(fs.existsSync(binPath)).toBe(true);
     const stat = fs.statSync(binPath);

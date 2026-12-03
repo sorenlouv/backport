@@ -1,8 +1,8 @@
 /** Low-level GraphQL client with retry logic (p-retry) for GitHub v4 API. */
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { GraphQLError, print, Kind } from 'graphql';
-import pRetry from 'p-retry';
 import { logger } from '../../../logger.js';
+import { isRetryableStatusCode, retryRequest } from '../../retry-request.js';
 
 export interface GitHubGraphQLError extends GraphQLError {
   type?: 'FORBIDDEN';
@@ -19,6 +19,45 @@ export interface OperationResultWithMeta<Data = any> {
   error: { message: string; graphQLErrors: GitHubGraphQLError[] } | undefined;
   responseHeaders: Headers | undefined;
   statusCode: number | undefined;
+}
+
+class TransientResponseError extends Error {
+  response: Response;
+  constructor(response: Response) {
+    super(
+      `GitHub GraphQL API returned ${response.status} ${response.statusText}`,
+    );
+    this.name = 'TransientResponseError';
+    this.response = response;
+  }
+}
+
+// Retries transient server errors (5xx), rate limiting (429) and network failures.
+// If the server keeps failing, the last response is returned so the caller can report its status code.
+async function fetchWithRetry(doFetch: () => Promise<Response>) {
+  try {
+    return await retryRequest(
+      async () => {
+        const res = await doFetch();
+        if (isRetryableStatusCode(res.status)) {
+          throw new TransientResponseError(res);
+        }
+
+        return res;
+      },
+      {
+        name: 'GraphQL',
+        // `fetch` rejects with a `TypeError` when the request fails at the network level
+        isRetryable: (error) =>
+          error instanceof TransientResponseError || error instanceof TypeError,
+      },
+    );
+  } catch (error) {
+    if (error instanceof TransientResponseError) {
+      return error.response;
+    }
+    throw error;
+  }
 }
 
 export async function graphqlRequest<TData, TVars>(
@@ -42,35 +81,15 @@ export async function graphqlRequest<TData, TVars>(
   logger.verbose('Query:', query);
   logger.verbose('Variables:', variables);
 
-  const response = await pRetry(
-    async () => {
-      const res = await fetch(githubApiBaseUrlV4, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `bearer ${githubToken}`,
-        },
-        body: JSON.stringify({ query, variables, operationName }),
-      });
-
-      // Retry on transient server errors and rate limiting
-      if (res.status >= 500 || res.status === 429) {
-        throw new Error(
-          `GitHub GraphQL API returned ${res.status} ${res.statusText}`,
-        );
-      }
-
-      return res;
-    },
-    {
-      retries: 2,
-      minTimeout: 1000,
-      onFailedAttempt: ({ error, attemptNumber, retriesLeft }) => {
-        logger.info(
-          `GraphQL request failed (attempt ${attemptNumber}/${attemptNumber + retriesLeft}): ${error.message}`,
-        );
+  const response = await fetchWithRetry(() =>
+    fetch(githubApiBaseUrlV4, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `bearer ${githubToken}`,
       },
-    },
+      body: JSON.stringify({ query, variables, operationName }),
+    }),
   );
 
   const responseHeaders = response.headers;

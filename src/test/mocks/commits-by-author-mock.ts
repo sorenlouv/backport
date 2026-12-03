@@ -1,4 +1,4 @@
-import type { CommitsByAuthorQuery } from '../../../../graphql/generated/graphql.js';
+import type { CommitsByAuthorQuery } from '../../graphql/generated/graphql.js';
 
 export const commitsByAuthorMock: CommitsByAuthorQuery = {
   repository: {

@@ -83,7 +83,7 @@ function parseYargsOptions(processArgs: readonly string[]) {
     .option('autoAssign', {
       description: 'Auto assign the target pull request to yourself',
       type: 'boolean',
-      conflicts: ['assignees'],
+      conflicts: ['assignee'],
     })
 
     .option('autoMerge', {
@@ -234,7 +234,6 @@ function parseYargsOptions(processArgs: readonly string[]) {
       alias: ['json'],
       description: 'Disable interactive prompts and return response as JSON',
       type: 'boolean',
-      conflicts: 'interactive',
     })
 
     .option('logFilePath', {
@@ -320,6 +319,7 @@ function parseYargsOptions(processArgs: readonly string[]) {
     .option('noVerify', {
       description: 'Bypass the pre-commit and commit-msg hooks',
       type: 'boolean',
+      conflicts: ['verify'],
     })
 
     .option('noFork', {
@@ -469,7 +469,8 @@ function parseYargsOptions(processArgs: readonly string[]) {
 
     // cli-only
     .option('verify', {
-      description: `Opposite of no-verify`,
+      description: `Run the pre-commit and commit-msg hooks (opposite of no-verify)`,
+      conflicts: ['noVerify'],
       type: 'boolean',
     })
 
@@ -583,7 +584,8 @@ function transformCliArgs(rawArgs: ReturnType<typeof parseYargsOptions>) {
     // negation flags → resolved to their canonical option names
     cherryPickRef: noCherryPickRef === true ? false : restOptions.cherryPickRef,
     fork: noFork === true ? false : restOptions.fork,
-    noVerify: verify ?? noVerify,
+    // `--verify` is the negation of `--no-verify`
+    noVerify: verify === undefined ? noVerify : !verify,
     publishStatusCommentOnSuccess: noStatusComment === true ? false : undefined,
     publishStatusCommentOnFailure: noStatusComment === true ? false : undefined,
     publishStatusCommentOnAbort: noStatusComment === true ? false : undefined,
