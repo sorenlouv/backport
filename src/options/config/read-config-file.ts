@@ -1,17 +1,22 @@
 import fs from 'node:fs/promises';
 import stripJsonComments from 'strip-json-comments';
 import { BackportError } from '../../lib/backport-error.js';
-import { logger } from '../../lib/logger.js';
+import { consoleLog, logger } from '../../lib/logger.js';
 import { excludeUndefined } from '../../utils/exclude-undefined.js';
 import type { ConfigFileOptions } from '../option-schema.js';
+import { configFileOptionsSchema } from '../option-schema.js';
+
+const OPTIONS_DOCS_LINK =
+  'https://github.com/sorenlouv/backport/blob/main/docs/configuration.md#options-reference';
 
 export async function readConfigFile(
   filepath: string,
 ): Promise<ConfigFileOptions> {
   const fileContents = await fs.readFile(filepath, 'utf8');
 
+  let config: ConfigFileOptions;
   try {
-    return parseConfigFile(fileContents);
+    config = parseConfigFile(fileContents);
   } catch (error) {
     logger.debug(error);
     throw new BackportError({
@@ -19,6 +24,26 @@ export async function readConfigFile(
       message: `"${filepath}" contains invalid JSON:\n\n${fileContents}`,
     });
   }
+
+  warnAboutUnknownOptions(config, filepath);
+  return config;
+}
+
+// An unknown option is most likely a typo, which would otherwise be ignored without notice.
+// It is not an error: the option may be known to a newer version of backport.
+function warnAboutUnknownOptions(config: ConfigFileOptions, filepath: string) {
+  const unknownOptions = Object.keys(config).filter(
+    (key) => !Object.hasOwn(configFileOptionsSchema.shape, key),
+  );
+  if (unknownOptions.length === 0) {
+    return;
+  }
+
+  const message = `"${filepath}" contains unknown options, which are ignored: ${unknownOptions
+    .map((key) => `"${key}"`)
+    .join(', ')}. See the available options: ${OPTIONS_DOCS_LINK}`;
+  logger.warn(message);
+  consoleLog(message);
 }
 // ensure backwards compatibility when config options are renamed
 export function normalizeDeprecatedOptions(

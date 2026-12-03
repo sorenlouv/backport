@@ -1,4 +1,81 @@
-import { parseConfigFile } from './read-config-file.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import type { Mock } from 'vitest';
+import { consoleLog, logger } from '../../lib/logger.js';
+import { parseConfigFile, readConfigFile } from './read-config-file.js';
+
+describe('readConfigFile', () => {
+  let dir: string;
+  let filepath: string;
+
+  // the logger is mocked for all tests
+  function getWarnings() {
+    const { spy } = logger as unknown as { spy: Mock<(msg: string) => void> };
+    return spy.mock.calls
+      .map(([message]) => message)
+      .filter((message) => message.startsWith('[WARN]'));
+  }
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'backport-config-'));
+    filepath = path.join(dir, '.backportrc.json');
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('warns about unknown options and still reads the config', async () => {
+    fs.writeFileSync(
+      filepath,
+      JSON.stringify({
+        repoOwner: 'elastic',
+        targetBranchChoice: ['8.x'],
+        autoMerges: true,
+      }),
+    );
+
+    const config = await readConfigFile(filepath);
+
+    expect(config.repoOwner).toBe('elastic');
+    const message = `"${filepath}" contains unknown options, which are ignored: "targetBranchChoice", "autoMerges". See the available options: https://github.com/sorenlouv/backport/blob/main/docs/configuration.md#options-reference`;
+    expect(getWarnings()).toEqual([`[WARN] ${message}`]);
+    expect(consoleLog).toHaveBeenCalledWith(message);
+  });
+
+  it('does not warn about deprecated options as unknown', async () => {
+    fs.writeFileSync(
+      filepath,
+      JSON.stringify({ upstream: 'elastic/kibana', labels: ['backport'] }),
+    );
+
+    await readConfigFile(filepath);
+
+    expect(getWarnings()).toEqual([
+      '[WARN] "upstream" is deprecated. Use "repoOwner/repoName" instead.',
+      '[WARN] "labels" is deprecated. Use "targetPRLabels" instead.',
+    ]);
+  });
+
+  it('does not warn when all options are known', async () => {
+    fs.writeFileSync(
+      filepath,
+      `{
+        // comments are allowed
+        "repoOwner": "elastic",
+        "repoName": "kibana",
+        "targetBranchChoices": ["8.x"],
+        "branchLabelMapping": { "^backport-to-8.x$": "8.x" }
+      }`,
+    );
+
+    await readConfigFile(filepath);
+
+    expect(getWarnings()).toEqual([]);
+    expect(consoleLog).not.toHaveBeenCalled();
+  });
+});
 
 describe('parseConfigFile', () => {
   describe('personal access token', () => {
