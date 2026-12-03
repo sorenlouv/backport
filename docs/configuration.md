@@ -24,6 +24,8 @@ Added to the root of a project to share configuration with contributors.
 }
 ```
 
+Both files may contain comments. An option that backport does not know, e.g. a misspelled one, is ignored with a warning.
+
 ---
 
 ## Options Reference
