@@ -130,7 +130,8 @@ export async function graphqlRequest<TData, TVars>(
     opDef?.kind === Kind.OPERATION_DEFINITION &&
     opDef.operation === OperationTypeNode.QUERY;
 
-  logger.verbose('Query:', query);
+  // the message has to contain the values: a string given as the second argument is not included in the log entry
+  logger.verbose(`Query: ${query}`);
   logger.verbose('Variables:', variables);
 
   const { response, json } = await fetchWithRetry<TData>(
@@ -155,7 +156,7 @@ export async function graphqlRequest<TData, TVars>(
       message: getHttpErrorMessage(response),
       graphQLErrors: [] as GitHubGraphQLError[],
     };
-    logger.error('GraphQL Error:', error.message);
+    logger.error(`GraphQL Error: ${error.message}`);
     return { data: undefined, error, responseHeaders, statusCode };
   }
 
@@ -164,7 +165,7 @@ export async function graphqlRequest<TData, TVars>(
       message: getHttpErrorMessage(response),
       graphQLErrors: [] as GitHubGraphQLError[],
     };
-    logger.error('GraphQL Error:', error.message);
+    logger.error(`GraphQL Error: ${error.message}`);
     return { data: json.data, error, responseHeaders, statusCode };
   }
 
@@ -183,7 +184,7 @@ export async function graphqlRequest<TData, TVars>(
       message: `[GraphQL] ${json.errors.at(0).message}`,
       graphQLErrors,
     };
-    logger.error('GraphQL Error:', error.message);
+    logger.error(`GraphQL Error: ${error.message}`);
     return { data: json.data, error, responseHeaders, statusCode };
   }
 
