@@ -131,7 +131,27 @@ describe('retrying GitHub requests', () => {
 
       expect(calls.map((c) => c.length)).toEqual([1, 1, 1]);
       expect(res).toMatchObject({
-        error: { errorContext: { code: 'github-api-exception' } },
+        error: {
+          message: 'GitHub GraphQL API returned 502',
+          errorContext: { code: 'github-api-exception' },
+        },
+      });
+    });
+
+    it('reports the status text when the server sends one', async () => {
+      vi.mocked(fetch).mockImplementation(
+        async () =>
+          new Response('<html>Bad Gateway</html>', {
+            status: 502,
+            statusText: 'Bad Gateway',
+          }),
+      );
+
+      const res = await settle(fetchAuthorId(options));
+
+      expect(fetch).toHaveBeenCalledTimes(3);
+      expect(res).toMatchObject({
+        error: { message: 'GitHub GraphQL API returned 502 Bad Gateway' },
       });
     });
 

@@ -99,6 +99,16 @@ async function fetchWithRetry<TData>(
   }
 }
 
+function getHttpErrorMessage(response: Response) {
+  // The request was retried and the server kept failing.
+  // The status code is included because `statusText` is empty for HTTP/2 responses.
+  if (isRetryableStatusCode(response.status)) {
+    return `GitHub GraphQL API returned ${response.status} ${response.statusText}`.trim();
+  }
+
+  return `[Network] ${response.statusText}`;
+}
+
 export async function graphqlRequest<TData, TVars>(
   {
     githubApiBaseUrlV4 = 'https://api.github.com/graphql',
@@ -142,7 +152,7 @@ export async function graphqlRequest<TData, TVars>(
   if (!json) {
     // Non-JSON response (e.g. 502 Bad Gateway HTML page)
     const error = {
-      message: `[Network] ${response.statusText}`,
+      message: getHttpErrorMessage(response),
       graphQLErrors: [] as GitHubGraphQLError[],
     };
     logger.error('GraphQL Error:', error.message);
@@ -151,7 +161,7 @@ export async function graphqlRequest<TData, TVars>(
 
   if (!response.ok && !json.errors) {
     const error = {
-      message: `[Network] ${response.statusText}`,
+      message: getHttpErrorMessage(response),
       graphQLErrors: [] as GitHubGraphQLError[],
     };
     logger.error('GraphQL Error:', error.message);
