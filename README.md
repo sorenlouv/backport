@@ -27,7 +27,7 @@ The remaining documentation focuses on the Backport CLI tool (not the Github Act
 
 ## Requirements
 
-- Node 22 or higher
+- Node 24 or higher
 - git
 
 ## Install

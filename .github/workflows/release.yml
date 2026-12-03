@@ -67,10 +67,10 @@ jobs:
       # Do not set registry-url here; it conflicts with npm trusted publishing.
       - uses: actions/setup-node@v5
         with:
-          node-version: 22.x
+          node-version: 24.x
 
-      # Node 22 bundles npm 10, but npm's OIDC trusted publishing requires npm
-      # >= 11.5.1. Upgrade before any npm publish command runs.
+      # npm's OIDC trusted publishing requires npm >= 11.5.1, and early Node 24
+      # releases bundle older npm 11. Upgrade before any npm publish command runs.
       - run: npm install -g npm@latest
 
       - run: npm ci
