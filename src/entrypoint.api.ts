@@ -14,6 +14,7 @@ import { excludeUndefined } from './utils/exclude-undefined.js';
 
 // public API
 export type { ErrorResult, SuccessResult } from './lib/run-sequentially.js';
+export type { BackportWarning } from './lib/backport-warning.js';
 export type { BackportResponse } from './backport-run.js';
 export type { Commit } from './lib/sourceCommit/parse-source-commit.js';
 export type { ConfigFileOptions } from './options/option-schema.js';

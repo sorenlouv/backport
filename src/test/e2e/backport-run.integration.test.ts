@@ -309,6 +309,57 @@ describe('backportRun with real git', () => {
     });
   });
 
+  describe('when labels and reviewers cannot be added to the pull request', () => {
+    beforeEach(setup);
+    afterEach(teardown);
+
+    it('reports a successful backport with warnings', async () => {
+      // registered before `mockGithubApi`, so they take precedence over its successful responses
+      mockFetchResponse({
+        url: `${REST_URL}/repos/my-org/my-repo/issues/100/labels`,
+        method: 'POST',
+        statusCode: 403,
+        responseBody: { message: 'Resource not accessible by integration' },
+      });
+      mockFetchResponse({
+        url: `${REST_URL}/repos/my-org/my-repo/pulls/100/requested_reviewers`,
+        method: 'POST',
+        statusCode: 422,
+        responseBody: {
+          message:
+            'Reviews may only be requested from collaborators. One or more of the users or teams you specified is not a collaborator of the my-org/my-repo repository.',
+        },
+      });
+      mockGithubApi(cleanCommit);
+
+      const response = await runBackport(cleanCommit, {
+        targetPRLabels: ['backport'],
+        reviewers: ['not-a-collaborator'],
+      });
+
+      expect(response.results).toEqual([
+        {
+          status: 'success',
+          targetBranch: '7.x',
+          pullRequestNumber: 100,
+          pullRequestUrl: 'https://github.com/my-org/my-repo/pull/100',
+          warnings: [
+            {
+              code: 'add-reviewers-failed',
+              message:
+                'Could not request reviews from not-a-collaborator on #100: Reviews may only be requested from collaborators. One or more of the users or teams you specified is not a collaborator of the my-org/my-repo repository.',
+            },
+            {
+              code: 'add-labels-failed',
+              message:
+                'Could not add the labels backport to #100: Resource not accessible by integration',
+            },
+          ],
+        },
+      ]);
+    });
+  });
+
   describe('when `fork` is disabled', () => {
     beforeEach(setup);
     afterEach(teardown);

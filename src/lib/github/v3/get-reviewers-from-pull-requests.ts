@@ -54,5 +54,6 @@ export async function getReviewersFromPullRequests({
   } catch (error) {
     logger.error('Retrieving reviewers failed', error);
     spinner.fail(`Retrieving reviewers failed`);
+    throw error;
   }
 }

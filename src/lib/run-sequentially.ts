@@ -2,6 +2,7 @@
 import type { ValidConfigOptions } from '../options/options.js';
 import type { BackportErrorCode, ErrorContext } from './backport-error.js';
 import { BackportError } from './backport-error.js';
+import type { BackportWarning } from './backport-warning.js';
 import { cherrypickAndCreateTargetPullRequest } from './cherrypickAndCreateTargetPullRequest/cherrypick-and-create-target-pull-request.js';
 import { getLogfilePath } from './env.js';
 import { logger, consoleLog } from './logger.js';
@@ -13,6 +14,8 @@ export type SuccessResult = {
   targetBranch: string;
   pullRequestUrl: string;
   pullRequestNumber: number;
+  // What failed after the pull request was created, e.g. adding labels. Absent when nothing failed
+  warnings?: BackportWarning[];
 };
 
 export type ErrorResult<TCode extends BackportErrorCode = BackportErrorCode> = {
@@ -63,17 +66,20 @@ export async function runSequentially({
   await sequentially(targetBranches, async (targetBranch) => {
     logger.info(`Backporting ${JSON.stringify(commits)} to ${targetBranch}`);
     try {
-      const { number, url } = await cherrypickAndCreateTargetPullRequest({
-        options,
-        commits,
-        targetBranch,
-      });
+      const { number, url, warnings } =
+        await cherrypickAndCreateTargetPullRequest({
+          options,
+          commits,
+          targetBranch,
+        });
 
       results.push({
         targetBranch,
         status: 'success',
         pullRequestUrl: url,
         pullRequestNumber: number,
+        // left out when empty, so the result of a backport without warnings is unchanged
+        ...(warnings.length > 0 && { warnings }),
       });
     } catch (error) {
       const errorResult = toErrorResult(error, targetBranch);

@@ -1,4 +1,6 @@
 import { ora } from '../../../lib/ora.js';
+import type { BackportWarning } from '../../backport-warning.js';
+import { toWarning } from '../../backport-warning.js';
 import { logger } from '../../logger.js';
 import { createOctokitClient, retryOctokitRequest } from './octokit-client.js';
 
@@ -24,7 +26,7 @@ export async function addReviewersToPullRequest({
   // additional args
   pullNumber: number;
   reviewers: string[];
-}) {
+}): Promise<BackportWarning | undefined> {
   const text = `Adding reviewers: ${reviewers}`;
   logger.info(text);
   const spinner = ora(interactive, text).start();
@@ -52,5 +54,10 @@ export async function addReviewersToPullRequest({
 
     spinner.fail(`Adding reviewers. ${message}`);
     logger.error(`Could not add reviewers to PR ${pullNumber}`, error);
+    return toWarning(
+      'add-reviewers-failed',
+      `Could not request reviews from ${reviewers.join(', ')} on #${pullNumber}`,
+      error,
+    );
   }
 }

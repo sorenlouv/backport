@@ -28,6 +28,8 @@ const result = await backportRun({
 });
 ```
 
+A successful result (`status: 'success'`) has `warnings` when something failed after the backport pull request was created, e.g. adding labels, assignees or reviewers. Each warning has a `code` (`add-labels-failed`, `add-assignees-failed` or `add-reviewers-failed`) and a `message`. Without failures there is no `warnings` field.
+
 ### `getCommits(options)`
 
 Retrieve information about commits and whether they have been backported. Useful for building dashboards or CI status checks.

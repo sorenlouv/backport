@@ -2,6 +2,8 @@
 import chalk from 'chalk';
 import { flatten } from 'lodash-es';
 import type { ValidConfigOptions } from '../../options/options.js';
+import { filterNil } from '../../utils/filter-empty.js';
+import type { BackportWarning } from '../backport-warning.js';
 import { getSourceBranchFromCommits } from '../get-source-branch-from-commits.js';
 import {
   createBackportBranch,
@@ -35,7 +37,7 @@ export async function cherrypickAndCreateTargetPullRequest({
   options: ValidConfigOptions;
   commits: Commit[];
   targetBranch: string;
-}): Promise<{ url: string; number: number }> {
+}): Promise<{ url: string; number: number; warnings: BackportWarning[] }> {
   const backportBranch = getBackportBranchName({
     options,
     targetBranch,
@@ -87,34 +89,43 @@ export async function cherrypickAndCreateTargetPullRequest({
 
   const targetPullRequest = await createPullRequest({ options, prPayload });
 
+  // the pull request exists from here on: what fails is reported as a warning
+  const warnings: (BackportWarning | undefined)[] = [];
+
   // add assignees to target pull request
   const assignees = options.autoAssign
     ? [options.authenticatedUsername]
     : options.assignees;
 
   if (assignees.length > 0) {
-    await addAssigneesToPullRequest({
-      ...options,
-      pullNumber: targetPullRequest.number,
-      assignees,
-    });
+    warnings.push(
+      await addAssigneesToPullRequest({
+        ...options,
+        pullNumber: targetPullRequest.number,
+        assignees,
+      }),
+    );
   }
 
   // add reviewers to target pull request
   if (options.reviewers.length > 0) {
-    await addReviewersToPullRequest({
-      ...options,
-      pullNumber: targetPullRequest.number,
-      reviewers: options.reviewers,
-    });
+    warnings.push(
+      await addReviewersToPullRequest({
+        ...options,
+        pullNumber: targetPullRequest.number,
+        reviewers: options.reviewers,
+      }),
+    );
   }
 
   // add reviewers of the original PRs to the target pull request
   if (options.copySourcePRReviewers) {
-    await copySourcePullRequestReviewersToTargetPullRequest(
-      options,
-      commits,
-      targetPullRequest.number,
+    warnings.push(
+      await copySourcePullRequestReviewersToTargetPullRequest(
+        options,
+        commits,
+        targetPullRequest.number,
+      ),
     );
   }
 
@@ -128,11 +139,13 @@ export async function cherrypickAndCreateTargetPullRequest({
 
   // add labels to target pull request
   if (targetPRLabels.length > 0) {
-    await addLabelsToPullRequest({
-      ...options,
-      pullNumber: targetPullRequest.number,
-      labels: targetPRLabels,
-    });
+    warnings.push(
+      await addLabelsToPullRequest({
+        ...options,
+        pullNumber: targetPullRequest.number,
+        labels: targetPRLabels,
+      }),
+    );
   }
 
   // make PR auto mergable
@@ -142,7 +155,7 @@ export async function cherrypickAndCreateTargetPullRequest({
 
   // add labels to source pull requests
   if (options.sourcePRLabels.length > 0) {
-    await Promise.all(
+    const sourcePRLabelWarnings = await Promise.all(
       commits
         .filter((commit) => commit.sourcePullRequest)
         .map((commit) =>
@@ -153,9 +166,10 @@ export async function cherrypickAndCreateTargetPullRequest({
           }),
         ),
     );
+    warnings.push(...sourcePRLabelWarnings);
   }
 
   consoleLog(`View pull request: ${targetPullRequest.url}`);
 
-  return targetPullRequest;
+  return { ...targetPullRequest, warnings: warnings.filter(filterNil) };
 }
