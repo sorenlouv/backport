@@ -43,7 +43,7 @@
     "test:mutation": "vitest run --config ./vitest.config.mutation.ts",
     "test:private": "vitest run --config ./vitest.config.private.ts",
     "test:integration": "vitest run --config ./vitest.config.integration.ts",
-    "codegen": "graphql-codegen --config scripts/codegen-config.ts && node scripts/codegen-fix-imports.js && node scripts/generate-package-version.js",
+    "codegen": "graphql-codegen --config scripts/codegen-config.ts && node scripts/codegen-fix-imports.js && node scripts/codegen-print-documents.js && node scripts/generate-package-version.js",
     "build": "rm -rf ./dist/ && npm run codegen && tsc -p tsconfig.build.json",
     "graphql:validate": "tsx scripts/graphql-validate.ts",
     "graphql:execute": "tsx scripts/graphql-execute.ts",
