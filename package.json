@@ -72,7 +72,7 @@
   },
   "dependencies": {
     "@graphql-typed-document-node/core": "^3.2.0",
-    "@inquirer/prompts": "8.7.3",
+    "@inquirer/prompts": "8.8.1",
     "@octokit/rest": "^22.0.1",
     "chalk": "^6.0.1",
     "find-up": "^8.0.0",
