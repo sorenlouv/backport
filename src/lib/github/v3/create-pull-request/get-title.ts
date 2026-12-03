@@ -5,6 +5,9 @@ import { logger } from '../../../logger.js';
 import type { Commit } from '../../../sourceCommit/parse-source-commit.js';
 import { getFirstLine } from '../../commit-formatters.js';
 
+// Github rejects a pull request if its title is longer than this
+export const MAX_PULL_REQUEST_TITLE_LENGTH = 256;
+
 export function getTitle({
   options,
   commits,
@@ -31,6 +34,10 @@ export function getTitle({
     .replaceAll('{{targetBranch}}', () => targetBranch)
     .replaceAll('{{sourceBranch}}', () => sourceBranch);
 
+  return truncateTitle(renderTitle(prTitle, commits));
+}
+
+function renderTitle(prTitle: string, commits: Commit[]) {
   try {
     const template = Handlebars.compile(prTitle, { noEscape: true });
     return template({
@@ -41,4 +48,18 @@ export function getTitle({
     logger.error('Error while compiling PR title template', error);
     return prTitle.replaceAll('{{{{raw}}}}', '').replaceAll('{{{{/raw}}}}', '');
   }
+}
+
+function truncateTitle(title: string) {
+  if (title.length <= MAX_PULL_REQUEST_TITLE_LENGTH) {
+    return title;
+  }
+
+  return (
+    title
+      .slice(0, MAX_PULL_REQUEST_TITLE_LENGTH - 1)
+      // don't end in the middle of a surrogate pair (e.g. an emoji)
+      .replace(/[\uD800-\uDBFF]$/, '')
+      .trimEnd() + '…'
+  );
 }

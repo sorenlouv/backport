@@ -6,6 +6,12 @@ import { logger } from '../../../logger.js';
 import type { Commit } from '../../../sourceCommit/parse-source-commit.js';
 import { getFirstLine, getShortSha } from '../../commit-formatters.js';
 
+// Github rejects a pull request if its description is longer than this
+export const MAX_PULL_REQUEST_BODY_LENGTH = 65_536;
+
+const TRUNCATION_NOTE =
+  '\n\n---\n**Note:** This description was truncated because it exceeded the maximum length of a pull request description.';
+
 export function getPullRequestBody({
   options,
   commits,
@@ -18,6 +24,86 @@ export function getPullRequestBody({
   targetBranch: string;
   hasAnyCommitWithConflicts?: boolean;
   unresolvedFiles?: string[];
+}) {
+  const conflictNote = hasAnyCommitWithConflicts
+    ? getConflictResolutionNote(options.conflictResolution, unresolvedFiles)
+    : '';
+
+  // the conflict note is appended last, and is never truncated
+  const maxLength = MAX_PULL_REQUEST_BODY_LENGTH - conflictNote.length;
+
+  const description = renderDescription({ options, commits, targetBranch });
+  if (description.length <= maxLength) {
+    return description + conflictNote;
+  }
+
+  // The description is usually too long because the template includes the commits as JSON (`{{commitsStringified}}`).
+  // The message of a squashed commit contains the entire description of the source pull request, and it is included twice.
+  // Keeping only the first line of each message shortens the description while the JSON stays valid.
+  logger.warn(
+    `The pull request description is too long (${description.length} characters). Retrying with only the first line of each commit message`,
+  );
+  const shortDescription = renderDescription({
+    options,
+    commits: commits.map(withShortCommitMessages),
+    targetBranch,
+  });
+  if (shortDescription.length <= maxLength) {
+    return shortDescription + conflictNote;
+  }
+
+  logger.warn(
+    `The pull request description is still too long (${shortDescription.length} characters) and will be truncated`,
+  );
+  return (
+    truncate(shortDescription, maxLength - TRUNCATION_NOTE.length) +
+    TRUNCATION_NOTE +
+    conflictNote
+  );
+}
+
+function withShortCommitMessages(commit: Commit): Commit {
+  const { sourceCommit, sourcePullRequest } = commit;
+  return {
+    ...commit,
+    sourceCommit: {
+      ...sourceCommit,
+      message: getFirstLine(sourceCommit.message),
+    },
+    sourcePullRequest: sourcePullRequest?.mergeCommit
+      ? {
+          ...sourcePullRequest,
+          mergeCommit: {
+            ...sourcePullRequest.mergeCommit,
+            message: getFirstLine(sourcePullRequest.mergeCommit.message),
+          },
+        }
+      : sourcePullRequest,
+  };
+}
+
+function truncate(text: string, maxLength: number) {
+  let truncated = text.slice(0, maxLength);
+
+  // Don't end inside an HTML comment: it would hide everything that follows.
+  // This also drops a partial `<!--BACKPORT [...] BACKPORT-->` marker, so it is either complete or absent.
+  const commentStart = truncated.lastIndexOf('<!--');
+  if (commentStart > truncated.lastIndexOf('-->')) {
+    truncated = truncated.slice(0, commentStart);
+  }
+
+  // don't end in the middle of a surrogate pair (e.g. an emoji)
+  return truncated.replace(/[\uD800-\uDBFF]$/, '').trimEnd();
+}
+
+function renderDescription({
+  options,
+  commits,
+  targetBranch,
+}: {
+  options: ValidConfigOptions;
+  commits: Commit[];
+  targetBranch: string;
 }) {
   const commitMessagesAsString = commits
     .map((c) => {
@@ -85,13 +171,6 @@ export function getPullRequestBody({
     body = prDescription
       .replaceAll('{{{{raw}}}}', '')
       .replaceAll('{{{{/raw}}}}', '');
-  }
-
-  if (hasAnyCommitWithConflicts) {
-    body += getConflictResolutionNote(
-      options.conflictResolution,
-      unresolvedFiles,
-    );
   }
 
   return body;
