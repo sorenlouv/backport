@@ -53,4 +53,9 @@ Useful commands:
 - `npm run graphql:execute -- --list` — list all operations
 - `npm run graphql:execute -- --operation AuthorId --variables '{"author":"sorenlouv"}'` — execute a query (requires `GITHUB_TOKEN` in `.env`)
 
-If you see **"Cannot find module graphql/generated"**, run `npm run build` to regenerate types.
+If you see **"Cannot find module graphql/generated"** (or `generated/package-version`), run `npm run build` to regenerate them. `npm run codegen` generates the GraphQL types in `src/graphql/generated/` and the package version in `src/generated/package-version.ts`; both are gitignored.
+
+## Logging
+
+- The log file is read by consumers: kibana-github-actions turns every `error` entry into an error annotation and every `warn` entry into a warning annotation. Log expected, handled failures at `info` or below.
+- Put values in the message: ``logger.error(`Could not add labels: ${message}`)``. A string passed as the second argument is dropped from the log entry; only objects and errors are kept, as metadata.

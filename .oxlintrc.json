@@ -18,6 +18,7 @@
     "dist/**",
     "node_modules/**",
     "src/graphql/generated/**",
+    "src/generated/**",
     "bin/**",
     "coverage/**",
     ".claude/**"
