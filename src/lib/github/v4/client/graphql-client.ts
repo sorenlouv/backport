@@ -1,18 +1,35 @@
 /** Low-level GraphQL client with retry logic (p-retry) for GitHub v4 API. */
-import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
-import { GraphQLError, print, Kind, OperationTypeNode } from 'graphql';
+import type { TypedDocumentString } from '../../../../graphql/generated/graphql.js';
 import { logger } from '../../../logger.js';
 import { isRetryableStatusCode, retryRequest } from '../../retry-request.js';
 
-export interface GitHubGraphQLError extends GraphQLError {
-  type?: 'FORBIDDEN';
+/** An error in the `errors` of a GitHub GraphQL response */
+export class GitHubGraphQLError extends Error {
+  path: ReadonlyArray<string | number> | undefined;
   extensions: { saml_failure?: boolean; type?: string; [key: string]: unknown };
-  originalError:
-    | ({
-        // the error type Github sends, e.g. "NOT_FOUND" or "UNPROCESSABLE"
-        type?: string;
-      } & GraphQLError['originalError'])
-    | undefined;
+  // the error type Github sends, e.g. "NOT_FOUND" or "UNPROCESSABLE"
+  originalError: (Error & { type?: string }) | undefined;
+
+  constructor(error: {
+    message: string;
+    type?: string;
+    path?: ReadonlyArray<string | number>;
+    extensions?: GitHubGraphQLError['extensions'];
+  }) {
+    super(error.message);
+    this.name = 'GitHubGraphQLError';
+    this.path = error.path;
+    this.extensions = error.extensions ?? {};
+    this.originalError = Object.assign(new Error(error.message), {
+      type: error.type,
+    });
+  }
+}
+
+// Set on every generated operation document by `onExecutableDocumentNode` in scripts/codegen-config.ts
+interface OperationMeta {
+  operationName?: string;
+  operationType?: 'query' | 'mutation' | 'subscription';
 }
 
 export interface OperationResultWithMeta<Data = any> {
@@ -118,7 +135,7 @@ export async function graphqlRequest<TData, TVars>(
     githubApiBaseUrlV4?: string;
     githubToken: string;
   },
-  document: TypedDocumentNode<TData, TVars>,
+  document: TypedDocumentString<TData, TVars>,
   variables: TVars,
   {
     isExpectedError,
@@ -127,15 +144,10 @@ export async function graphqlRequest<TData, TVars>(
     isExpectedError?: (error: GitHubGraphQLError) => boolean;
   } = {},
 ): Promise<OperationResultWithMeta<TData>> {
-  const query = print(document);
-  const opDef = document.definitions.find(
-    (d) => d.kind === Kind.OPERATION_DEFINITION,
-  );
-  const operationName =
-    opDef?.kind === Kind.OPERATION_DEFINITION ? opDef.name?.value : undefined;
-  const isQuery =
-    opDef?.kind === Kind.OPERATION_DEFINITION &&
-    opDef.operation === OperationTypeNode.QUERY;
+  const query = document.toString();
+  const { operationName, operationType }: OperationMeta =
+    document.__meta__ ?? {};
+  const isQuery = operationType === 'query';
 
   // the message has to contain the values: a string given as the second argument is not included in the log entry
   logger.verbose(`Query: ${query}`);
@@ -177,16 +189,7 @@ export async function graphqlRequest<TData, TVars>(
   }
 
   if (json.errors?.length) {
-    const graphQLErrors: GitHubGraphQLError[] = json.errors.map((e) => {
-      const originalError = Object.assign(new Error(e.message), {
-        type: e.type as string | undefined,
-      });
-      return new GraphQLError(e.message, {
-        path: e.path,
-        extensions: e.extensions,
-        originalError,
-      }) as GitHubGraphQLError;
-    });
+    const graphQLErrors = json.errors.map((e) => new GitHubGraphQLError(e));
     const error = {
       message: `[GraphQL] ${json.errors.at(0).message}`,
       graphQLErrors,

@@ -106,7 +106,7 @@ describe('graphqlClient', () => {
     it('includes graphql errors', () => {
       expect(result.error?.graphQLErrors).toMatchInlineSnapshot(`
         [
-          [GraphQLError: Could not resolve to a Repository with the name 'sorenlouv/backportNonExisting'.],
+          [GitHubGraphQLError: Could not resolve to a Repository with the name 'sorenlouv/backportNonExisting'.],
         ]
       `);
     });
