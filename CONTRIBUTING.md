@@ -10,7 +10,7 @@ npm run build
 ```
 
 - **Node.js >= 22 is required** (see `engines` in `package.json`).
-- **`npm run build` is not optional**: it runs the GraphQL codegen which generates TypeScript types into `src/graphql/generated/`. That directory is gitignored, so nothing compiles (tsc, eslint, vitest) until the build has run at least once. `npm install` triggers it automatically via the `prepare` script, but if compilation suddenly fails after a fresh clone or a clean, run `npm run build`.
+- **`npm run build` is not optional**: it runs the GraphQL codegen which generates TypeScript types into `src/graphql/generated/`. That directory is gitignored, so nothing compiles (tsc, oxlint, vitest) until the build has run at least once. `npm install` triggers it automatically via the `prepare` script, but if compilation suddenly fails after a fresh clone or a clean, run `npm run build`.
 - **Optional:** create a `.env` file in the repo root with a `GITHUB_TOKEN=ghp_xxx` entry if you want to run the live test tiers (see [Test tiers](#test-tiers) below). It is gitignored and only needed for the private/mutation tests — unit tests run without any credentials.
 
 ## What CI runs on your PR
@@ -22,10 +22,10 @@ npm run build
 
 Every PR **must** carry exactly one release label. It determines how the version is bumped when the PR is merged — the merge automatically publishes a new version to npm and creates a matching GitHub Release (see `.github/workflows/release.yml`).
 
-| Label           | Version bump                  |
-| --------------- | ----------------------------- |
-| `release:patch` | bug fixes (`1.2.3` → `1.2.4`) |
-| `release:minor` | new features (`1.2.3` → `1.3.0`) |
+| Label           | Version bump                         |
+| --------------- | ------------------------------------ |
+| `release:patch` | bug fixes (`1.2.3` → `1.2.4`)        |
+| `release:minor` | new features (`1.2.3` → `1.3.0`)     |
 | `release:major` | breaking changes (`1.2.3` → `2.0.0`) |
 
 The `require-release-label` status check blocks merging until exactly one of these labels is present, so there is no "merge without releasing" path. If a change genuinely should not ship (rare for this repo, since `main` is always released), hold the PR rather than merging it.

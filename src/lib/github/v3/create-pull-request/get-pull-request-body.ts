@@ -54,7 +54,6 @@ export function getPullRequestBody({
     // replace defaultPrDescription
     .replaceAll('{{defaultPrDescription}}', () => defaultPrDescription)
     .replaceAll('{defaultPrDescription}', () => defaultPrDescription) // for backwards compatibility
-
     // replace commitMessages
     .replaceAll(
       '{{commitMessages}}',

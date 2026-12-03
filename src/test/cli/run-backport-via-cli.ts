@@ -166,7 +166,7 @@ function getPromise(
     });
   });
 
-  // eslint-disable-next-line unicorn/prefer-await -- an async function would turn the synchronous `proc.killed` throw above into a rejection
+  // an async function would turn the synchronous `proc.killed` throw above into a rejection
   return promise.finally(() => {
     if (keepAlive) {
       proc.removeAllListeners('exit');
