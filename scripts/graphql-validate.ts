@@ -12,7 +12,10 @@ import {
 
 function main() {
   const schemaSource = readFileSync(SCHEMA_PATH, 'utf8');
-  const schema = buildSchema(schemaSource);
+  // GitHub's schema deprecates some fields whose interface field is not deprecated
+  // (e.g. `Project.id` vs `Node.id`), which graphql 17 rejects as an invalid schema.
+  // Skip validating GitHub's schema; our documents are still validated against it.
+  const schema = buildSchema(schemaSource, { assumeValid: true });
 
   const operations = extractQueries(SRC_DIR);
   const fragmentMap = buildFragmentMap(operations);

@@ -5,9 +5,9 @@
   "exclude": ["src/graphql/generated/**"],
   "compilerOptions": {
     "declaration": true,
-    "target": "ES2024",
+    "target": "ES2025",
     "lib": [
-      "ES2024",
+      "ES2025",
       "DOM" // fetch typings: DOM's Response.json() returns any, @types/node's returns unknown
     ],
     "module": "NodeNext",
