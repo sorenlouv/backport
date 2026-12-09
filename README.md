@@ -1,5 +1,5 @@
 <div align="center">
-	<img src="https://user-images.githubusercontent.com/209966/148229483-9f867a20-da7d-4cff-8c52-fcb27d482b89.png" height="200">
+	<img src="https://github.com/user-attachments/assets/05f299d8-6aea-4fed-b4a8-c71d7fdd3f31" height="200">
 	<p>
     <b>A CLI tool that automates the process of backporting commits.</b>
 	</p>
