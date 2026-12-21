@@ -9,7 +9,7 @@ npm install
 npm run build
 ```
 
-- **Node.js >= 24 is required** (see `engines` in `package.json`).
+- **Use Node.js 24.15.0 or later in the 24.x series, or Node.js 26 or higher** (see `engines` in `package.json`).
 - **Run `npm run build` after installing dependencies.** It generates the GraphQL documents and types in `src/graphql/generated/` and the package version in `src/generated/`. Both directories are gitignored, so lint and tests need this step after a fresh clone or a clean.
 - **Optional:** create a `.env` file in the repo root with a `GITHUB_TOKEN=ghp_xxx` entry if you want to run the live test tiers (see [Test tiers](#test-tiers) below). It is gitignored and only needed for the private/mutation tests — unit tests run without any credentials.
 
