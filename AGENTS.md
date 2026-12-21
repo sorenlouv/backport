@@ -59,7 +59,7 @@ Live tiers (private and mutation):
 
 ## GraphQL
 
-GraphQL codegen config is in `scripts/codegen-config.ts`. Queries live inline as `graphql()` tagged templates in `src/lib/github/v4/`.
+GraphQL codegen config is in `scripts/codegen-config.ts`. Queries live inline as `graphql()` tagged templates in `src/lib/github/v4/`. The client preset emits Node ESM imports with `importExtension: '.js'`.
 
 Codegen emits documents as strings (`documentMode: 'string'`), which `scripts/codegen-print-documents.js` reprints with `print()`. The client sends them as they are and reads the operation name and type from the document's `__meta__`, so the `graphql` package is not needed at runtime. Keep it that way: don't import from `graphql` in `src/` other than `import type`. Bundlers targeting Node (ncc, esbuild) resolve its CommonJS entry, which is not tree-shakeable, so even `GraphQLError` alone puts the whole package (about 280 kB minified) in the bundles that consume backport, such as backport-github-action's.
 

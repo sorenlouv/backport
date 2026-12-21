@@ -27,6 +27,7 @@ const config: CodegenConfig = {
         },
       } satisfies ClientPresetConfig,
       config: {
+        importExtension: '.js',
         // Emit documents as strings instead of ASTs, so the client sends them as they are
         // instead of printing them with the `graphql` library, which then isn't bundled.
         // scripts/codegen-print-documents.js reprints them to the form the client sent before.
